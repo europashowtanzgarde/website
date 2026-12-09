@@ -125,14 +125,19 @@ Kontaktseite):
    beim Altstadtfest". Das hilft blinden Menschen und Suchmaschinen.
 
 **Ausschnitt bearbeiten.** Ein neues Foto wird zunächst ganz gezeigt. Über
-**Ausschnitt bearbeiten** legst du fest, welcher Teil zu sehen ist:
+**Ausschnitt bearbeiten** (oder Antippen des Vorschaubilds) legst du fest,
+welcher Teil zu sehen ist – wie in jeder Bildbearbeitung:
 
-- **Format** wählen – *Original*, das für diese Stelle **empfohlene** Format
-  oder Quer, Breit, Quadrat, Hoch.
-- Das Foto im hellen Rahmen **verschieben** (Finger oder Maus) und
-  **vergrößern** (zwei Finger, Mausrad, Regler oder **− / +**). Ohne Ziehen geht
-  es mit den Pfeilknöpfen; am Rechner auch mit den Pfeiltasten (mit Umschalt in
-  größeren Schritten) sowie **+** und **−**.
+- **Ecken und Seiten des hellen Rahmens ziehen** ändert die Größe, **im Rahmen
+  ziehen** verschiebt ihn, außerhalb ziehen zieht einen neuen Rahmen auf.
+  **Tippen** ins Foto setzt den Rahmen an diese Stelle; das Mausrad ändert die
+  Größe.
+- **Format** – *Frei* oder ein festes Seitenverhältnis: *Original*, das für
+  diese Stelle **empfohlene** Format, Quer, Breit, Quadrat, Hoch. Bei einem
+  festen Format behält der Rahmen beim Ziehen seine Form.
+- Am Rechner geht es auch ohne Maus: auf dem Rahmen verschieben die
+  Pfeiltasten, **+** und **−** ändern die Größe; auf einer Ecke bewegen die
+  Pfeiltasten diese Ecke (mit Umschalt in größeren Schritten).
 - **Ganzes Foto** setzt alles zurück. **Übernehmen** merkt den Ausschnitt vor,
   **Abbrechen** verwirft die Änderung. Gespeichert wird erst mit **Speichern**.
 
@@ -141,8 +146,8 @@ wird je nach Bildschirm zusätzlich abgeschnitten. Fotos, deren Ausschnitt noch
 nie bearbeitet wurde, behalten ihre bisherige Darstellung.
 
 **Fotohinweis.** Unter jedem Vereinsfoto steht klein „Foto: Hartmut" (der
-Standard aus *Einstellungen → Bildnachweise*). Im Ausschnitt-Dialog kannst du
-pro Foto wählen:
+Standard aus *Einstellungen → Bildnachweise*). Direkt neben jedem Foto wählst
+du unter **Fotohinweis**:
 
 - **Standard** – der Name aus den Einstellungen,
 - **Andere Quelle** – z. B. eine Fotografin oder ein Pressefoto,

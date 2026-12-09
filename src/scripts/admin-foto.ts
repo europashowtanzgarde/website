@@ -1,18 +1,20 @@
 /**
- * Dialog „Ausschnitt bearbeiten".
+ * Dialog „Ausschnitt bearbeiten" und Fotohinweis-Feld.
  *
- * Bedienung nach gängigen Bildzuschnitt-Werkzeugen (Fotos-Apps, Website-
- * Baukästen): Der Rahmen zeigt genau das Ergebnis auf der Website, das Foto
- * liegt dahinter und lässt sich verschieben und vergrößern. Der Teil außerhalb
- * des Rahmens bleibt abgedunkelt sichtbar, damit man weiß, was wegfällt.
+ * Bedienung wie in gängigen Bildbearbeitungen: Das ganze Foto ist zu sehen,
+ * darüber liegt ein heller Rahmen. Ecken und Seiten ziehen ändert die Größe,
+ * Ziehen im Rahmen verschiebt ihn, Ziehen außerhalb zieht einen neuen Rahmen
+ * auf. Ein Format-Chip sperrt das Seitenverhältnis, „Frei" hebt die Sperre auf.
  *
- * Jede Zieh- oder Zwei-Finger-Geste hat eine sichtbare Alternative:
- * Richtungsknöpfe, Plus/Minus, Schieberegler – und auf der Bildfläche die
- * Pfeiltasten (mit Umschalt größere Schritte) sowie + und −.
+ * Ohne Ziehen (WCAG 2.5.7): Tippen ins Foto setzt den Rahmen an diese Stelle,
+ * die Format-Chips setzen den größtmöglichen Rahmen im gewählten Format,
+ * „Ganzes Foto" setzt zurück. Tastatur: auf dem Rahmen verschieben die
+ * Pfeiltasten, + und − ändern die Größe; auf einer Ecke bewegen die
+ * Pfeiltasten diese Ecke (mit Umschalt in größeren Schritten).
  */
 import {
-  GANZES_FOTO, MAX_ZOOM, ausschnittFormat, ausschnittFuerFormat, ausschnittVerschieben, ausschnittZoom,
-  fotoBereinigen, fotoVariablen, nachweisName, type Ausschnitt, type FotoAngaben, type NachweisArt,
+  GANZES_FOTO, ausschnittFormat, ausschnittFuerFormat, fotoBereinigen, nachweisName,
+  type Ausschnitt, type FotoAngaben, type NachweisArt,
 } from '../lib/foto';
 import siteDaten from '../data/site.json';
 
@@ -38,26 +40,75 @@ export function standardNachweis(): string {
   return nachweisName((siteDaten as { photoCredit?: string }).photoCredit);
 }
 
-/** Kurzbeschreibung für die Bildkarte, z. B. „Quer 3:2 · Foto: Hartmut". */
-export function fotoZusammenfassung(foto: FotoAngaben | undefined, art: NachweisArt = 'verein'): string {
-  const teile: string[] = [];
+/** Kurzbeschreibung des Ausschnitts für die Bildkarte, z. B. „Quer 3:2". */
+export function fotoZusammenfassung(foto: FotoAngaben | undefined): string {
   const format = ausschnittFormat(foto);
-  if (!foto?.crop) teile.push('Bisherige Darstellung');
-  else if (format && foto.ratio && Math.abs(format - foto.ratio) < 0.01 && foto.crop.width > 0.999) teile.push('Ganzes Foto');
-  else teile.push(formatName(format));
-  if (foto?.noCredit) teile.push('ohne Fotohinweis');
-  else if (nachweisName(foto?.credit)) teile.push(`Foto: ${nachweisName(foto?.credit)}`);
-  else if (art === 'verein' && standardNachweis()) teile.push(`Foto: ${standardNachweis()} (Standard)`);
-  else teile.push('ohne Fotohinweis');
-  return teile.join(' · ');
+  if (!foto?.crop) return 'Bisherige Darstellung';
+  if (format && foto.ratio && Math.abs(format - foto.ratio) < 0.01 && foto.crop.width > 0.999) return 'Ganzes Foto';
+  return formatName(format);
 }
 
 function formatName(format: number | undefined): string {
   if (!format) return 'Ausschnitt';
   const bekannt = FORMATE.find((f) => Math.abs(f.wert - format) < 0.01);
   if (bekannt) return bekannt.name;
-  return format >= 1 ? `Ausschnitt ${format.toFixed(2).replace('.', ',')}:1` : 'Ausschnitt hoch';
+  return `Freier Ausschnitt ${format >= 1 ? 'quer' : 'hoch'}`;
 }
+
+// --- Fotohinweis ------------------------------------------------------------------
+
+export type Nachweis = Pick<FotoAngaben, 'credit' | 'noCredit'>;
+
+let feldZaehler = 0;
+
+/**
+ * Fotohinweis direkt an der Bildkarte: Auswahl plus Eingabe für eine andere
+ * Quelle. Meldet jede Änderung als `{ credit?, noCredit? }`.
+ */
+export function nachweisFeld(
+  foto: FotoAngaben | undefined,
+  art: NachweisArt,
+  beiAenderung: (n: Nachweis) => void,
+  bezeichnung = 'Fotohinweis',
+): HTMLElement {
+  const id = `nachweis-${++feldZaehler}`;
+  const standard = standardNachweis();
+  const feld = document.createElement('div');
+  feld.className = 'adm-nachweis';
+  const optionen = art === 'verein' && standard
+    ? [['standard', `Foto: ${standard} (Standard)`], ['eigen', 'Andere Quelle …'], ['ohne', 'Kein Hinweis (Logo, Flyer, Dokument)']]
+    : [['standard', 'Kein Hinweis (Standard)'], ['eigen', 'Quelle angeben …']];
+  feld.innerHTML = `
+    <label for="${id}">${bezeichnung}</label>
+    <div class="adm-nachweis__zeile">
+      <select id="${id}">${optionen.map(([w, t]) => `<option value="${w}">${t}</option>`).join('')}</select>
+      <input type="text" maxlength="160" autocomplete="off" placeholder="Name der Quelle" aria-label="${bezeichnung}: Quelle">
+    </div>`;
+  const auswahl = feld.querySelector('select')!;
+  const eingabe = feld.querySelector('input')!;
+  const eigen = nachweisName(foto?.credit);
+  auswahl.value = foto?.noCredit && art === 'verein' && standard ? 'ohne' : eigen ? 'eigen' : 'standard';
+  eingabe.value = eigen;
+  eingabe.hidden = auswahl.value !== 'eigen';
+
+  const melden = () => {
+    const wahl = auswahl.value;
+    const name = nachweisName(eingabe.value);
+    beiAenderung({
+      credit: wahl === 'eigen' && name ? name : undefined,
+      noCredit: wahl === 'ohne' || undefined,
+    });
+  };
+  auswahl.addEventListener('change', () => {
+    eingabe.hidden = auswahl.value !== 'eigen';
+    if (!eingabe.hidden) eingabe.focus();
+    melden();
+  });
+  eingabe.addEventListener('input', melden);
+  return feld;
+}
+
+// --- Dialog -------------------------------------------------------------------
 
 export interface DialogOptionen {
   /** Anzeigeadresse des Originalfotos. */
@@ -68,7 +119,8 @@ export interface DialogOptionen {
   art?: NachweisArt;
   /** Empfohlenes Format für diese Stelle der Website. */
   empfohlen?: Format;
-  /** Zusätzliche Felder für Fotos im Fließtext. */
+  /** Fotos im Fließtext haben keine Bildkarte: Beschreibung, Unterschrift
+      und Fotohinweis stehen dann im Dialog. */
   beschreibung?: { alt: string; caption: string };
   titel?: string;
 }
@@ -79,78 +131,116 @@ export interface DialogErgebnis {
   caption?: string;
 }
 
-const knopf = (text: string, klasse = 'adm-knopf adm-knopf--leise', label?: string) => {
+type Griff = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+const GRIFFE: { griff: Griff; name: string; ecke: boolean }[] = [
+  { griff: 'nw', name: 'Ecke oben links', ecke: true },
+  { griff: 'n', name: 'Seite oben', ecke: false },
+  { griff: 'ne', name: 'Ecke oben rechts', ecke: true },
+  { griff: 'e', name: 'Seite rechts', ecke: false },
+  { griff: 'se', name: 'Ecke unten rechts', ecke: true },
+  { griff: 's', name: 'Seite unten', ecke: false },
+  { griff: 'sw', name: 'Ecke unten links', ecke: true },
+  { griff: 'w', name: 'Seite links', ecke: false },
+];
+
+/** Kleinste Rahmenseite relativ zum Foto. */
+const MIN = 0.04;
+const begrenzen = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+/**
+ * Neuer Rahmen, wenn `griff` zum Punkt `p` (0…1 im Foto) gezogen wird.
+ * `k` = Höhe/Breite im Foto-Koordinatensystem bei gesperrtem Format.
+ */
+export function griffZiehen(s: Ausschnitt, griff: Griff, p: { x: number; y: number }, k: number | null): Ausschnitt {
+  const e = griff.includes('e');
+  const w = griff.includes('w');
+  const n = griff.includes('n');
+  const sd = griff.includes('s');
+  if (!k) {
+    let l = s.x, r = s.x + s.width, t = s.y, b = s.y + s.height;
+    if (w) l = begrenzen(p.x, 0, r - MIN);
+    if (e) r = begrenzen(p.x, l + MIN, 1);
+    if (n) t = begrenzen(p.y, 0, b - MIN);
+    if (sd) b = begrenzen(p.y, t + MIN, 1);
+    return { x: l, y: t, width: r - l, height: b - t };
+  }
+  const minB = Math.max(MIN, MIN / k);
+  if ((e || w) && (n || sd)) {
+    const sx = e ? 1 : -1;
+    const sy = sd ? 1 : -1;
+    const ax = sx > 0 ? s.x : s.x + s.width;
+    const ay = sy > 0 ? s.y : s.y + s.height;
+    const maxB = Math.min(sx > 0 ? 1 - ax : ax, (sy > 0 ? 1 - ay : ay) / k);
+    const b = begrenzen(Math.max((p.x - ax) * sx, ((p.y - ay) * sy) / k), Math.min(minB, maxB), maxB);
+    const h = b * k;
+    return { x: sx > 0 ? ax : ax - b, y: sy > 0 ? ay : ay - h, width: b, height: h };
+  }
+  if (e || w) {
+    const sx = e ? 1 : -1;
+    const ax = sx > 0 ? s.x : s.x + s.width;
+    const maxB = Math.min(sx > 0 ? 1 - ax : ax, 1 / k);
+    const b = begrenzen((p.x - ax) * sx, Math.min(minB, maxB), maxB);
+    const h = b * k;
+    const y = begrenzen(s.y + s.height / 2 - h / 2, 0, 1 - h);
+    return { x: sx > 0 ? ax : ax - b, y, width: b, height: h };
+  }
+  const sy = sd ? 1 : -1;
+  const ay = sy > 0 ? s.y : s.y + s.height;
+  const minH = minB * k;
+  const maxH = Math.min(sy > 0 ? 1 - ay : ay, k);
+  const h = begrenzen((p.y - ay) * sy, Math.min(minH, maxH), maxH);
+  const b = h / k;
+  const x = begrenzen(s.x + s.width / 2 - b / 2, 0, 1 - b);
+  return { x, y: sy > 0 ? ay : ay - h, width: b, height: h };
+}
+
+let zaehler = 0;
+
+const knopf = (text: string, klasse = 'adm-knopf adm-knopf--leise') => {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = klasse;
   b.textContent = text;
-  if (label) {
-    b.setAttribute('aria-label', label);
-    b.title = label;
-  }
   return b;
 };
-
-let zaehler = 0;
 
 /** Öffnet den Dialog. Ergebnis `null` = abgebrochen. */
 export function ausschnittBearbeiten(o: DialogOptionen): Promise<DialogErgebnis | null> {
   return new Promise((fertig) => {
     const id = `foto-dialog-${++zaehler}`;
-    const art = o.art ?? 'verein';
-    const standard = standardNachweis();
     const dialog = document.createElement('dialog');
     dialog.className = 'adm-foto-dialog';
     dialog.setAttribute('aria-labelledby', `${id}-titel`);
     dialog.innerHTML = `
       <header class="adm-foto-dialog__kopf">
         <h2 id="${id}-titel">${o.titel ?? 'Ausschnitt bearbeiten'}</h2>
-        <p class="adm-feld__hinweis" id="${id}-hilfe">Foto im Rahmen verschieben und vergrößern – per Finger, Maus oder mit den Knöpfen.
-          Auf der Bildfläche gehen auch Pfeiltasten sowie + und −. Der Rahmen gilt auf Handy, Tablet und Desktop gleich.</p>
+        <p class="adm-feld__hinweis" id="${id}-hilfe">Ecken und Seiten ziehen ändert die Größe, im Rahmen ziehen verschiebt ihn.
+          Tippen ins Foto setzt den Rahmen dorthin. Was außerhalb liegt, erscheint nicht auf der Website.</p>
       </header>
       <div class="adm-foto-dialog__haupt">
-        <div class="adm-foto-buehne" tabindex="0" role="group" aria-roledescription="Bildausschnitt"
-             aria-label="Bildausschnitt. Pfeiltasten verschieben, Plus und Minus vergrößern."
-             aria-describedby="${id}-hilfe">
-          <div class="adm-foto-buehne__rahmen foto__rahmen foto__rahmen--ausschnitt"><img alt="" draggable="false"></div>
+        <div class="adm-foto-buehne">
+          <div class="adm-zuschnitt">
+            <img alt="" draggable="false">
+            <div class="adm-zuschnitt__rahmen" tabindex="0" role="group" aria-roledescription="Bildausschnitt"
+                 aria-label="Ausschnitt. Pfeiltasten verschieben, Plus und Minus ändern die Größe."
+                 aria-describedby="${id}-hilfe"></div>
+          </div>
           <p class="adm-foto-buehne__lade" role="status">Foto wird geladen …</p>
         </div>
         <div class="adm-foto-dialog__steuerung">
-          <fieldset class="adm-foto-gruppe">
-            <legend>Format</legend>
-            <div class="adm-foto-formate" data-formate></div>
-          </fieldset>
-          <fieldset class="adm-foto-gruppe">
-            <legend>Größe</legend>
-            <div class="adm-foto-zoom">
-              <span data-minus></span>
-              <input type="range" min="1" max="${MAX_ZOOM}" step="0.01" value="1" aria-label="Vergrößerung">
-              <span data-plus></span>
-            </div>
-          </fieldset>
-          <fieldset class="adm-foto-gruppe">
-            <legend>Verschieben</legend>
-            <div class="adm-foto-pfeile" data-pfeile></div>
-          </fieldset>
-          <div data-beschreibung hidden>
-            <div class="adm-feld">
+          <div class="adm-foto-formate" role="group" aria-label="Format des Ausschnitts" data-formate></div>
+          <p class="adm-foto-ergebnis" data-ergebnis></p>
+          <div class="adm-foto-felder" data-felder hidden>
+            <div class="adm-feld adm-feld--eng">
               <label for="${id}-alt">Bildbeschreibung</label>
-              <input type="text" id="${id}-alt" maxlength="200" autocomplete="off">
-              <p class="adm-feld__hinweis">Was ist zu sehen? Hilft blinden Menschen und Suchmaschinen.</p>
+              <input type="text" id="${id}-alt" maxlength="200" autocomplete="off" placeholder="Was ist zu sehen?">
             </div>
-            <div class="adm-feld">
+            <div class="adm-feld adm-feld--eng">
               <label for="${id}-caption">Bildunterschrift (optional)</label>
               <input type="text" id="${id}-caption" maxlength="300" autocomplete="off">
             </div>
           </div>
-          <fieldset class="adm-foto-gruppe adm-foto-nachweis">
-            <legend>Fotohinweis</legend>
-            <label class="adm-schalter"><input type="radio" name="${id}-nw" value="standard">
-              <span>${art === 'verein' && standard ? `Standard: „Foto: ${standard}"` : 'Kein Hinweis (Standard für Flyer und Dokumente)'}</span></label>
-            <label class="adm-schalter"><input type="radio" name="${id}-nw" value="eigen"><span>Andere Quelle</span></label>
-            <input type="text" class="adm-foto-nachweis__eingabe" maxlength="160" placeholder="z. B. Name der Fotografin" aria-label="Andere Quelle des Fotos">
-            <label class="adm-schalter"><input type="radio" name="${id}-nw" value="ohne"><span>Kein Fotohinweis (Logo, Flyer, Dokument)</span></label>
-          </fieldset>
         </div>
       </div>
       <footer class="adm-foto-dialog__fuss">
@@ -162,42 +252,46 @@ export function ausschnittBearbeiten(o: DialogOptionen): Promise<DialogErgebnis 
 
     const $ = <T extends HTMLElement>(s: string) => dialog.querySelector(s) as T;
     const buehne = $<HTMLElement>('.adm-foto-buehne');
-    const rahmen = $<HTMLElement>('.adm-foto-buehne__rahmen');
+    const flaeche = $<HTMLElement>('.adm-zuschnitt');
+    const rahmen = $<HTMLElement>('.adm-zuschnitt__rahmen');
     const bild = $<HTMLImageElement>('img');
     const lade = $<HTMLElement>('.adm-foto-buehne__lade');
-    const regler = $<HTMLInputElement>('input[type=range]');
     const formate = $<HTMLElement>('[data-formate]');
-    const eigenEingabe = $<HTMLInputElement>('.adm-foto-nachweis__eingabe');
-    const radios = [...dialog.querySelectorAll<HTMLInputElement>(`input[name="${id}-nw"]`)];
+    const ergebnisZeile = $<HTMLElement>('[data-ergebnis]');
     const altEingabe = $<HTMLInputElement>(`#${id}-alt`);
     const captionEingabe = $<HTMLInputElement>(`#${id}-caption`);
 
     let fotoFormat = o.foto?.ratio ?? o.ratio ?? 1;
     let a: Ausschnitt = o.foto?.crop ? { ...o.foto.crop } : { ...GANZES_FOTO };
+    /** Gesperrtes Seitenverhältnis des Rahmens, `null` = frei. */
+    let sperre: number | null = null;
+    let nachweis: Nachweis = { credit: o.foto?.credit, noCredit: o.foto?.noCredit };
     let bereit = false;
 
-    // --- Fotohinweis --------------------------------------------------------
-    const nachweisArt = o.foto?.noCredit ? 'ohne' : nachweisName(o.foto?.credit) ? 'eigen' : 'standard';
-    radios.forEach((r) => { r.checked = r.value === nachweisArt; });
-    eigenEingabe.value = nachweisName(o.foto?.credit);
-    const nachweisAktualisieren = () => {
-      const eigen = radios.find((r) => r.checked)?.value === 'eigen';
-      eigenEingabe.hidden = !eigen;
-      if (eigen && document.activeElement?.matches(`input[name="${id}-nw"]`)) eigenEingabe.focus();
-    };
-    radios.forEach((r) => r.addEventListener('change', nachweisAktualisieren));
-    eigenEingabe.hidden = nachweisArt !== 'eigen';
-
     if (o.beschreibung) {
-      $<HTMLElement>('[data-beschreibung]').hidden = false;
+      const felder = $<HTMLElement>('[data-felder]');
+      felder.hidden = false;
       altEingabe.value = o.beschreibung.alt;
       captionEingabe.value = o.beschreibung.caption;
+      felder.append(nachweisFeld(o.foto, o.art ?? 'verein', (n) => { nachweis = n; }));
+    }
+
+    // --- Griffe -------------------------------------------------------------
+    for (const g of GRIFFE) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `adm-zuschnitt__griff adm-zuschnitt__griff--${g.griff}${g.ecke ? ' ist-ecke' : ''}`;
+      b.dataset.griff = g.griff;
+      b.setAttribute('aria-label', `${g.name} – mit den Pfeiltasten verschieben`);
+      // Für die Tastatur genügen die vier Ecken.
+      if (!g.ecke) b.tabIndex = -1;
+      rahmen.append(b);
     }
 
     // --- Format -------------------------------------------------------------
-    const formatKnoepfe: { knopf: HTMLButtonElement; wert: () => number }[] = [];
-    const formatHinzu = (name: string, wert: () => number, hinweis?: string) => {
-      const k = knopf(name, 'adm-knopf adm-knopf--leise adm-foto-format');
+    const chips: { knopf: HTMLButtonElement; wert: () => number | null }[] = [];
+    const chip = (name: string, wert: () => number | null, hinweis?: string) => {
+      const k = knopf(name, 'adm-foto-format');
       if (hinweis) {
         const klein = document.createElement('small');
         klein.textContent = hinweis;
@@ -205,125 +299,156 @@ export function ausschnittBearbeiten(o: DialogOptionen): Promise<DialogErgebnis 
       }
       k.addEventListener('click', () => {
         if (!bereit) return;
-        a = ausschnittFuerFormat(a, fotoFormat, wert(), 1);
+        sperre = wert();
+        if (sperre) a = ausschnittFuerFormat(a, fotoFormat, sperre, 1);
         zeichnen();
       });
       formate.append(k);
-      formatKnoepfe.push({ knopf: k, wert });
+      chips.push({ knopf: k, wert });
     };
-    formatHinzu('Original', () => fotoFormat);
-    if (o.empfohlen) formatHinzu(o.empfohlen.name, () => o.empfohlen!.wert, 'empfohlen');
+    chip('Frei', () => null);
+    chip('Original', () => fotoFormat);
+    if (o.empfohlen) chip(o.empfohlen.name, () => o.empfohlen!.wert, 'empfohlen');
     for (const f of FORMATE) {
       if (o.empfohlen && Math.abs(f.wert - o.empfohlen.wert) < 0.01) continue;
-      formatHinzu(f.name, () => f.wert);
+      chip(f.name, () => f.wert);
     }
 
     // --- Zeichnen -----------------------------------------------------------
-    const aktuellesFormat = () => (fotoFormat * a.width) / a.height;
+    const rahmenFormat = () => (fotoFormat * a.width) / a.height;
+    const k = () => (sperre ? fotoFormat / sperre : null);
+
     function zeichnen() {
-      const vars = fotoVariablen({ crop: a, ratio: fotoFormat });
-      for (const [k, v] of Object.entries(vars)) rahmen.style.setProperty(k, v);
-      // Rahmengröße: so groß wie möglich innerhalb der Bühne.
-      const breite = buehne.clientWidth - 32;
-      const hoehe = buehne.clientHeight - 32;
-      const f = aktuellesFormat();
-      const w = Math.max(40, Math.min(breite, hoehe * f));
-      rahmen.style.setProperty('--rahmen-b', `${w}px`);
-      rahmen.style.setProperty('--rahmen-h', `${w / f}px`);
-      const z = ausschnittZoom(a, fotoFormat);
-      regler.value = String(z);
-      regler.setAttribute('aria-valuetext', `${Math.round(z * 100)} Prozent`);
-      for (const { knopf: k, wert } of formatKnoepfe) {
-        k.setAttribute('aria-pressed', String(Math.abs(wert() - f) < 0.005));
+      // Foto so groß wie möglich in die Bühne einpassen.
+      const stil = getComputedStyle(buehne);
+      const innenB = buehne.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight);
+      const innenH = buehne.clientHeight - parseFloat(stil.paddingTop) - parseFloat(stil.paddingBottom);
+      const b = Math.max(40, Math.min(innenB, innenH * fotoFormat));
+      flaeche.style.width = `${b}px`;
+      flaeche.style.height = `${b / fotoFormat}px`;
+      rahmen.style.left = `${a.x * 100}%`;
+      rahmen.style.top = `${a.y * 100}%`;
+      rahmen.style.width = `${a.width * 100}%`;
+      rahmen.style.height = `${a.height * 100}%`;
+      // Bei kleinem Rahmen nur die Ecken zeigen, sonst überlagern sich die Griffe.
+      rahmen.classList.toggle('ist-klein', a.width * b < 120 || (a.height * b) / fotoFormat < 120);
+      for (const { knopf: c, wert } of chips) {
+        const w = wert();
+        c.setAttribute('aria-pressed', String(w === null ? sperre === null : sperre !== null && Math.abs(w - sperre) < 0.005));
       }
+      const ganz = a.width > 0.999 && a.height > 0.999;
+      ergebnisZeile.textContent = ganz
+        ? 'Ganzes Foto'
+        : `${formatName(rahmenFormat())} · ${Math.round(a.width * 100)} % × ${Math.round(a.height * 100)} % des Fotos`;
     }
 
-    const zoomen = (z: number) => {
-      if (!bereit) return;
-      a = ausschnittFuerFormat(a, fotoFormat, aktuellesFormat(), Math.min(MAX_ZOOM, Math.max(1, z)));
-      zeichnen();
-    };
-    const schieben = (dx: number, dy: number) => {
-      if (!bereit) return;
-      a = ausschnittVerschieben(a, dx * a.width, dy * a.height);
-      zeichnen();
+    // --- Ziehen -------------------------------------------------------------
+    type Modus =
+      | { art: 'schieben'; start: Ausschnitt; px: number; py: number }
+      | { art: 'griff'; start: Ausschnitt; griff: Griff }
+      | { art: 'neu'; ax: number; ay: number; px: number; py: number; bewegt: boolean };
+    let modus: Modus | null = null;
+
+    const punkt = (e: PointerEvent) => {
+      const r = flaeche.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
     };
 
-    regler.addEventListener('input', () => zoomen(Number(regler.value)));
-    $<HTMLElement>('[data-minus]').replaceWith(Object.assign(knopf('−', 'adm-knopf adm-knopf--leise adm-foto-quadrat', 'Verkleinern'), {
-      onclick: () => zoomen(ausschnittZoom(a, fotoFormat) / 1.15),
-    }));
-    $<HTMLElement>('[data-plus]').replaceWith(Object.assign(knopf('+', 'adm-knopf adm-knopf--leise adm-foto-quadrat', 'Vergrößern'), {
-      onclick: () => zoomen(ausschnittZoom(a, fotoFormat) * 1.15),
-    }));
-    const pfeile = $<HTMLElement>('[data-pfeile]');
-    for (const [zeichen, label, dx, dy, bereich] of [
-      ['↑', 'Ausschnitt nach oben', 0, -0.1, 'hoch'], ['←', 'Ausschnitt nach links', -0.1, 0, 'links'],
-      ['→', 'Ausschnitt nach rechts', 0.1, 0, 'rechts'], ['↓', 'Ausschnitt nach unten', 0, 0.1, 'runter'],
-    ] as const) {
-      const k = knopf(zeichen, 'adm-knopf adm-knopf--leise adm-foto-quadrat', label);
-      k.dataset.richtung = bereich;
-      k.addEventListener('click', () => schieben(dx, dy));
-      pfeile.append(k);
-    }
-
-    // --- Zeiger: ziehen und mit zwei Fingern zoomen -------------------------
-    const zeiger = new Map<number, { x: number; y: number }>();
-    let start: { a: Ausschnitt; abstand?: number; zoom?: number; x: number; y: number } | null = null;
-    const abstand = () => {
-      const [p, q] = [...zeiger.values()];
-      return Math.hypot(p.x - q.x, p.y - q.y);
-    };
     buehne.addEventListener('pointerdown', (e) => {
-      if (!bereit || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (!bereit || (e.pointerType === 'mouse' && e.button !== 0) || modus) return;
+      const ziel = e.target as HTMLElement;
+      const griff = ziel.closest<HTMLElement>('[data-griff]')?.dataset.griff as Griff | undefined;
+      const p = punkt(e);
+      if (griff) modus = { art: 'griff', start: { ...a }, griff };
+      else if (ziel.closest('.adm-zuschnitt__rahmen')) modus = { art: 'schieben', start: { ...a }, px: p.x, py: p.y };
+      else modus = { art: 'neu', ax: begrenzen(p.x, 0, 1), ay: begrenzen(p.y, 0, 1), px: e.clientX, py: e.clientY, bewegt: false };
       buehne.setPointerCapture(e.pointerId);
-      zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      start = { a: { ...a }, x: e.clientX, y: e.clientY };
-      if (zeiger.size === 2) Object.assign(start, { abstand: abstand(), zoom: ausschnittZoom(a, fotoFormat) });
       buehne.classList.add('ist-am-ziehen');
+      e.preventDefault();
     });
+
     buehne.addEventListener('pointermove', (e) => {
-      if (!start || !zeiger.has(e.pointerId)) return;
-      zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (zeiger.size >= 2 && start.abstand) {
-        a = ausschnittFuerFormat(a, fotoFormat, aktuellesFormat(), (start.zoom ?? 1) * (abstand() / start.abstand));
+      if (!modus) return;
+      const p = punkt(e);
+      if (modus.art === 'schieben') {
+        a = {
+          ...a,
+          x: begrenzen(modus.start.x + p.x - modus.px, 0, 1 - a.width),
+          y: begrenzen(modus.start.y + p.y - modus.py, 0, 1 - a.height),
+        };
+      } else if (modus.art === 'griff') {
+        a = griffZiehen(modus.start, modus.griff, p, k());
       } else {
-        const w = rahmen.clientWidth || 1;
-        const h = rahmen.clientHeight || 1;
-        a = ausschnittVerschieben(start.a, ((start.x - e.clientX) / w) * start.a.width, ((start.y - e.clientY) / h) * start.a.height);
+        if (!modus.bewegt && Math.hypot(e.clientX - modus.px, e.clientY - modus.py) < 8) return;
+        modus.bewegt = true;
+        const griff = `${p.y < modus.ay ? 'n' : 's'}${p.x < modus.ax ? 'w' : 'e'}` as Griff;
+        a = griffZiehen({ x: modus.ax, y: modus.ay, width: 0, height: 0 }, griff, p, k());
       }
       zeichnen();
     });
+
     const loslassen = (e: PointerEvent) => {
-      zeiger.delete(e.pointerId);
-      if (zeiger.size === 0) {
-        start = null;
-        buehne.classList.remove('ist-am-ziehen');
-      } else {
-        const [rest] = [...zeiger.values()];
-        start = { a: { ...a }, x: rest.x, y: rest.y };
+      if (!modus) return;
+      if (modus.art === 'neu' && !modus.bewegt && e.type === 'pointerup') {
+        // Tippen: Rahmen an diese Stelle setzen.
+        a = {
+          ...a,
+          x: begrenzen(modus.ax - a.width / 2, 0, 1 - a.width),
+          y: begrenzen(modus.ay - a.height / 2, 0, 1 - a.height),
+        };
+        zeichnen();
       }
+      modus = null;
+      buehne.classList.remove('ist-am-ziehen');
     };
     buehne.addEventListener('pointerup', loslassen);
     buehne.addEventListener('pointercancel', loslassen);
+
+    /** Größe um den Mittelpunkt ändern, Format bleibt. */
+    const skalieren = (f: number) => {
+      if (!bereit) return;
+      const faktor = begrenzen(f, MIN / Math.min(a.width, a.height), 1 / Math.max(a.width, a.height));
+      const b = a.width * faktor;
+      const h = a.height * faktor;
+      a = {
+        width: b,
+        height: h,
+        x: begrenzen(a.x + a.width / 2 - b / 2, 0, 1 - b),
+        y: begrenzen(a.y + a.height / 2 - h / 2, 0, 1 - h),
+      };
+      zeichnen();
+    };
     buehne.addEventListener('wheel', (e) => {
       if (!bereit) return;
       e.preventDefault();
-      zoomen(ausschnittZoom(a, fotoFormat) * (e.deltaY < 0 ? 1.08 : 1 / 1.08));
+      skalieren(e.deltaY < 0 ? 1.06 : 1 / 1.06);
     }, { passive: false });
-    buehne.addEventListener('keydown', (e) => {
-      const schritt = e.shiftKey ? 0.25 : 0.05;
-      const tasten: Record<string, () => void> = {
-        ArrowLeft: () => schieben(-schritt, 0), ArrowRight: () => schieben(schritt, 0),
-        ArrowUp: () => schieben(0, -schritt), ArrowDown: () => schieben(0, schritt),
-        '+': () => zoomen(ausschnittZoom(a, fotoFormat) * 1.1), '=': () => zoomen(ausschnittZoom(a, fotoFormat) * 1.1),
-        '-': () => zoomen(ausschnittZoom(a, fotoFormat) / 1.1),
+
+    // --- Tastatur -----------------------------------------------------------
+    rahmen.addEventListener('keydown', (e) => {
+      if (!bereit) return;
+      const schritt = e.shiftKey ? 0.05 : 0.01;
+      const griff = (e.target as HTMLElement).dataset.griff as Griff | undefined;
+      const richtung: Record<string, [number, number]> = {
+        ArrowLeft: [-schritt, 0], ArrowRight: [schritt, 0], ArrowUp: [0, -schritt], ArrowDown: [0, schritt],
       };
-      const tun = tasten[e.key];
-      if (tun) {
-        e.preventDefault();
-        tun();
+      const r = richtung[e.key];
+      if (r && griff) {
+        const gx = griff.includes('w') ? a.x : griff.includes('e') ? a.x + a.width : a.x + a.width / 2;
+        const gy = griff.includes('n') ? a.y : griff.includes('s') ? a.y + a.height : a.y + a.height / 2;
+        a = griffZiehen(a, griff, { x: gx + r[0], y: gy + r[1] }, k());
+        zeichnen();
+      } else if (r) {
+        a = { ...a, x: begrenzen(a.x + r[0], 0, 1 - a.width), y: begrenzen(a.y + r[1], 0, 1 - a.height) };
+        zeichnen();
+      } else if (e.key === '+' || e.key === '=') {
+        skalieren(1.05);
+      } else if (e.key === '-') {
+        skalieren(1 / 1.05);
+      } else {
+        return;
       }
+      e.preventDefault();
     });
 
     // --- Fuß ----------------------------------------------------------------
@@ -331,6 +456,7 @@ export function ausschnittBearbeiten(o: DialogOptionen): Promise<DialogErgebnis 
     ganz.addEventListener('click', () => {
       if (!bereit) return;
       a = { ...GANZES_FOTO };
+      sperre = null;
       zeichnen();
     });
     $<HTMLElement>('[data-ganz]').replaceWith(ganz);
@@ -340,20 +466,7 @@ export function ausschnittBearbeiten(o: DialogOptionen): Promise<DialogErgebnis 
     const uebernehmen = knopf('Übernehmen', 'adm-knopf');
     uebernehmen.disabled = true;
     uebernehmen.addEventListener('click', () => {
-      const wahl = radios.find((r) => r.checked)?.value ?? 'standard';
-      const eigen = nachweisName(eigenEingabe.value);
-      if (wahl === 'eigen' && !eigen) {
-        eigenEingabe.setCustomValidity('Bitte gib die Quelle an oder wähle eine andere Option.');
-        eigenEingabe.reportValidity();
-        eigenEingabe.addEventListener('input', () => eigenEingabe.setCustomValidity(''), { once: true });
-        return;
-      }
-      const foto = fotoBereinigen({
-        ratio: fotoFormat,
-        crop: a,
-        credit: wahl === 'eigen' ? eigen : undefined,
-        noCredit: wahl === 'ohne' || undefined,
-      })!;
+      const foto = fotoBereinigen({ ratio: fotoFormat, crop: a, ...nachweis })!;
       schliessen({
         foto,
         ...(o.beschreibung ? { alt: altEingabe.value.trim(), caption: captionEingabe.value.trim() } : {}),
@@ -379,9 +492,12 @@ export function ausschnittBearbeiten(o: DialogOptionen): Promise<DialogErgebnis 
 
     bild.addEventListener('load', () => {
       fotoFormat = bild.naturalWidth / bild.naturalHeight;
-      // Bei älteren Fotos ohne gespeichertes Seitenverhältnis bleibt der
-      // Ausschnitt das ganze Foto.
+      // Ältere Fotos ohne gespeicherten Ausschnitt: ganzes Foto als Start.
       if (!o.foto?.crop) a = { ...GANZES_FOTO };
+      // Passt der Rahmen zu einem Format, ist dieses gesperrt; sonst frei.
+      const ganzesBild = a.width > 0.999 && a.height > 0.999;
+      const passend = chips.map((c) => c.wert()).find((w) => w !== null && Math.abs(w - rahmenFormat()) < 0.01);
+      sperre = ganzesBild ? null : passend ?? null;
       bereit = true;
       lade.hidden = true;
       uebernehmen.disabled = false;
@@ -396,6 +512,6 @@ export function ausschnittBearbeiten(o: DialogOptionen): Promise<DialogErgebnis 
     document.documentElement.classList.add('adm-dialog-offen');
     dialog.showModal();
     bild.src = o.quelle;
-    buehne.focus();
+    rahmen.focus();
   });
 }

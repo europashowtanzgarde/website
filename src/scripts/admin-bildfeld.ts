@@ -10,7 +10,7 @@
  * Tastatur gar nicht möglich (WCAG 2.5.7).
  */
 import { bilderHochladen, type HochgeladenesBild } from './admin-kern';
-import { ausschnittBearbeiten, fotoZusammenfassung, ganzesFoto, type Format } from './admin-foto';
+import { ausschnittBearbeiten, fotoZusammenfassung, ganzesFoto, nachweisFeld, type Format } from './admin-foto';
 import { bildLaden, apiBildAdresse } from '../lib/bildadresse';
 import { fotoVariablen, type FotoAngaben, type NachweisArt } from '../lib/foto';
 
@@ -52,6 +52,14 @@ export function miniatur(referenz: string, foto: FotoAngaben | undefined, klasse
   rahmen.append(img);
   huelle.append(rahmen);
   return huelle;
+}
+
+/** Vorschaubild als großer Knopf: Antippen öffnet den Zuschnitt. */
+function bildKnopf(bild: HTMLElement, label: string, tun: () => void): HTMLButtonElement {
+  const b = knopf('', 'adm-bildkarte__bildknopf', label);
+  b.append(bild);
+  b.addEventListener('click', tun);
+  return b;
 }
 
 function dateiwahl(mehrere: boolean, gewaehlt: (dateien: File[]) => void): () => void {
@@ -170,9 +178,16 @@ export function einzelbild(ziel: HTMLElement, o: EinzelbildOptionen) {
       return;
     }
     const karte = el('div', 'adm-bildkarte');
-    const bild = miniatur(wert.image, wert.foto, 'adm-bildkarte__bild');
+    const bild = bildKnopf(miniatur(wert.image, wert.foto, 'adm-bildkarte__bild'), `Ausschnitt von ${name} bearbeiten`, bearbeiten);
     const info = el('div', 'adm-bildkarte__info');
-    info.append(el('p', 'adm-bildkarte__zusammenfassung', fotoZusammenfassung(wert.foto, o.art)));
+    info.append(
+      el('p', 'adm-bildkarte__zusammenfassung', `Ausschnitt: ${fotoZusammenfassung(wert.foto)}`),
+      nachweisFeld(wert.foto, o.art ?? 'verein', (n) => {
+        if (!wert) return;
+        wert = { ...wert, foto: { ...wert.foto, ...n } };
+        o.beiAenderung();
+      }),
+    );
     const aktionen = el('div', 'adm-bildkarte__aktionen');
     const ausschnitt = knopf('Ausschnitt bearbeiten', 'adm-knopf');
     ausschnitt.dataset.aktion = 'ausschnitt';
@@ -362,7 +377,10 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
         const titel = `Foto ${i + 1} von ${liste.length}`;
         li.setAttribute('aria-label', titel);
         const kopf = el('div', 'adm-bildkarte__bild-spalte');
-        kopf.append(miniatur(bild.image, bild.foto, 'adm-bildkarte__bild'), el('span', 'adm-bildkarte__nr', String(i + 1)));
+        kopf.append(
+          bildKnopf(miniatur(bild.image, bild.foto, 'adm-bildkarte__bild'), `Ausschnitt von Foto ${i + 1} bearbeiten`, () => bearbeiten(i)),
+          el('span', 'adm-bildkarte__nr', String(i + 1)),
+        );
 
         const info = el('div', 'adm-bildkarte__info');
         const altId = `${id}-alt-${i}`;
@@ -400,7 +418,13 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
           info.append(capFeld);
         }
 
-        info.append(el('p', 'adm-bildkarte__zusammenfassung', fotoZusammenfassung(bild.foto, o.art)));
+        info.append(
+          nachweisFeld(bild.foto, o.art ?? 'verein', (n) => {
+            bild.foto = { ...bild.foto, ...n };
+            o.beiAenderung();
+          }),
+          el('p', 'adm-bildkarte__zusammenfassung', `Ausschnitt: ${fotoZusammenfassung(bild.foto)}`),
+        );
 
         const aktionen = el('div', 'adm-bildkarte__aktionen');
         const ausschnitt = knopf('Ausschnitt bearbeiten', 'adm-knopf adm-knopf--leise', `Ausschnitt von Foto ${i + 1} bearbeiten`);

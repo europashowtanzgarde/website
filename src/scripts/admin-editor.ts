@@ -14,11 +14,11 @@
 import { marked } from 'marked';
 import TurndownService from 'turndown';
 import { bilderHochladen } from './admin-kern';
-import { ausschnittBearbeiten, fotoZusammenfassung, ganzesFoto } from './admin-foto';
+import { ausschnittBearbeiten, fotoZusammenfassung, ganzesFoto, standardNachweis } from './admin-foto';
 import { miniatur } from './admin-bildfeld';
 import { apiBildAdresse } from '../lib/bildadresse';
 import { erlaubteFotoQuelle, fotoMarkdown, fotoTitelKodieren, fotoTitelLesen } from '../lib/fliesstext-foto';
-import type { FotoAngaben } from '../lib/foto';
+import { nachweisName, type FotoAngaben } from '../lib/foto';
 
 const nachMarkdown = new TurndownService({
   headingStyle: 'atx',
@@ -203,7 +203,10 @@ function fotoKarte(src: string, alt: string, foto: FotoAngaben | undefined, capt
   titel.textContent = alt ? `Foto: ${alt}` : 'Foto ohne Bildbeschreibung';
   const meta = document.createElement('p');
   meta.className = 'adm-bildkarte__zusammenfassung';
-  meta.textContent = [caption ? `Unterschrift: ${caption}` : '', fotoZusammenfassung(foto)].filter(Boolean).join(' · ');
+  const hinweis = foto?.noCredit ? 'ohne Fotohinweis'
+    : nachweisName(foto?.credit) ? `Foto: ${nachweisName(foto?.credit)}`
+    : standardNachweis() ? `Foto: ${standardNachweis()} (Standard)` : '';
+  meta.textContent = [caption ? `Unterschrift: ${caption}` : '', fotoZusammenfassung(foto), hinweis].filter(Boolean).join(' · ');
   const knoepfe = document.createElement('div');
   knoepfe.className = 'adm-fliesstext-foto__aktionen';
   knoepfe.append(

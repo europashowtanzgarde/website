@@ -727,13 +727,16 @@ html.adm-vorschau-vollbild .adm-leiste {
   visibility: hidden;
 }
 
-/* Nebeneinander (ab 64rem) */
+/* Nebeneinander (ab 64rem): Das Formular ist nur so breit wie seine Felder,
+   die Vorschau bekommt den gesamten restlichen Platz. */
 html.adm-mit-vorschau .adm {
-  --adm-vorschau-b: clamp(24rem, 46vw, 52rem);
+  --adm-formspalte: calc(var(--adm-form-max) + 2 * var(--space-4));
+  --adm-vorschau-b: max(24rem, calc(100vw - var(--adm-formspalte)));
 }
 
+/* Vergrößern: Formular schmal (Felder bleiben bedienbar), Vorschau maximal. */
 html.adm-vorschau-gross .adm {
-  --adm-vorschau-b: max(24rem, 64vw);
+  --adm-vorschau-b: max(24rem, calc(100vw - 24rem));
 }
 
 html.adm-mit-vorschau .adm-vorschau {
@@ -762,6 +765,51 @@ html.adm-mit-vorschau .adm-leiste {
 }
 
 /* --- Bildfelder ------------------------------------------------------------ */
+
+/* Vorschaubild der Bildkarte als Knopf: Antippen öffnet den Zuschnitt. */
+.adm-bildkarte__bildknopf {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  cursor: zoom-in;
+}
+
+.adm-bildkarte__bildknopf:focus-visible {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
+/* Fotohinweis direkt an der Bildkarte */
+.adm-nachweis {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.adm-nachweis label {
+  font-weight: 700;
+}
+
+.adm-nachweis__zeile {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (min-width: 30rem) {
+  .adm-nachweis__zeile:has(input:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.adm-nachweis select,
+.adm-nachweis input[type='text'] {
+  width: 100%;
+  min-height: 48px;
+}
+
 
 .adm-bildfeld,
 .adm-bildliste {
@@ -1010,114 +1058,193 @@ html.adm-mit-vorschau .adm-leiste {
 
 .adm-foto-dialog__haupt {
   display: grid;
-  grid-template-rows: minmax(16rem, 55dvh) auto;
+  grid-template-rows: minmax(16rem, 1fr) auto;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
 }
 
-@media (min-width: 48rem) {
-  .adm-foto-dialog__haupt {
-    grid-template-rows: none;
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
-    overflow: hidden;
-  }
-
-  .adm-foto-dialog__steuerung {
-    overflow: auto;
-    border-inline-start: 1px solid var(--hairline);
-  }
-}
-
+/* Bühne: ganzes Foto, darüber der Rahmen. Der Innenabstand lässt Platz für
+   die Griffe, wenn der Rahmen am Fotorand liegt. */
 .adm-foto-buehne {
   position: relative;
   display: grid;
   place-items: center;
   min-height: 16rem;
+  padding: 28px;
   overflow: hidden;
   background: #1b2135;
-  cursor: grab;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
 }
 
-.adm-foto-buehne.ist-am-ziehen {
-  cursor: grabbing;
+.adm-zuschnitt {
+  position: relative;
+  width: 50%;
+  height: 50%;
 }
 
-.adm-foto-buehne:focus-visible {
-  outline: 3px solid var(--blue-300, #8fb4ff);
-  outline-offset: -3px;
-}
-
-.adm-foto-buehne .adm-foto-buehne__rahmen {
-  width: var(--rahmen-b, 50%) !important;
-  max-width: none;
-  height: var(--rahmen-h, 50%) !important;
-  aspect-ratio: auto;
-  margin: 0;
-  overflow: visible;
-  border-radius: 0;
-  background: transparent;
-}
-
-.adm-foto-buehne__rahmen img {
+.adm-zuschnitt img {
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   -webkit-user-drag: none;
 }
 
-/* Außerhalb des Rahmens abgedunkelt, Drittel-Linien als Orientierung. */
-.adm-foto-buehne__rahmen::after {
-  content: '';
+.adm-zuschnitt__rahmen {
   position: absolute;
-  inset: 0;
   z-index: 1;
   outline: 2px solid #fff;
   box-shadow: 0 0 0 200vmax rgb(9 12 29 / 0.62);
+  cursor: move;
+}
+
+/* Drittel-Linien als Orientierung, beim Ziehen deutlicher. */
+.adm-zuschnitt__rahmen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background:
-    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
-    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.4) calc(33.33% - 0.5px), rgb(255 255 255 / 0.4) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.4) calc(66.66% - 0.5px), rgb(255 255 255 / 0.4) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.4) calc(33.33% - 0.5px), rgb(255 255 255 / 0.4) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.4) calc(66.66% - 0.5px), rgb(255 255 255 / 0.4) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+  opacity: 0.6;
   pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.ist-am-ziehen .adm-zuschnitt__rahmen::before {
+  opacity: 1;
+}
+
+.adm-zuschnitt__rahmen:focus-visible {
+  outline: 3px solid #8fb4ff;
+}
+
+/* Griffe: 48 × 48 px Trefferfläche, sichtbar als Winkel bzw. Balken. */
+.adm-zuschnitt__griff {
+  position: absolute;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+
+.adm-zuschnitt__griff::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.adm-zuschnitt__griff:focus-visible {
+  outline: 3px solid #8fb4ff;
+  outline-offset: -6px;
+  border-radius: 50%;
+}
+
+.adm-zuschnitt__griff--nw { left: 0; top: 0; cursor: nwse-resize; }
+.adm-zuschnitt__griff--n { left: 50%; top: 0; cursor: ns-resize; }
+.adm-zuschnitt__griff--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.adm-zuschnitt__griff--e { left: 100%; top: 50%; cursor: ew-resize; }
+.adm-zuschnitt__griff--se { left: 100%; top: 100%; cursor: nwse-resize; }
+.adm-zuschnitt__griff--s { left: 50%; top: 100%; cursor: ns-resize; }
+.adm-zuschnitt__griff--sw { left: 0; top: 100%; cursor: nesw-resize; }
+.adm-zuschnitt__griff--w { left: 0; top: 50%; cursor: ew-resize; }
+
+/* Ecken als Winkel, der genau auf der Rahmenecke sitzt. */
+.adm-zuschnitt__griff.ist-ecke::before {
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0 solid #fff;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6));
+}
+
+.adm-zuschnitt__griff--nw::before { transform: translate(-3px, -3px); border-width: 5px 0 0 5px !important; }
+.adm-zuschnitt__griff--ne::before { transform: translate(-19px, -3px); border-width: 5px 5px 0 0 !important; }
+.adm-zuschnitt__griff--se::before { transform: translate(-19px, -19px); border-width: 0 5px 5px 0 !important; }
+.adm-zuschnitt__griff--sw::before { transform: translate(-3px, -19px); border-width: 0 0 5px 5px !important; }
+
+.adm-zuschnitt__griff--n::before,
+.adm-zuschnitt__griff--s::before { width: 28px; height: 5px; }
+.adm-zuschnitt__griff--e::before,
+.adm-zuschnitt__griff--w::before { width: 5px; height: 28px; }
+
+.adm-zuschnitt__rahmen.ist-klein .adm-zuschnitt__griff:not(.ist-ecke) {
+  display: none;
 }
 
 .adm-foto-buehne__lade {
   position: absolute;
   inset: auto var(--space-4);
-  z-index: 2;
+  z-index: 3;
   color: #fff;
   text-align: center;
 }
 
 .adm-foto-dialog__steuerung {
   display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--hairline);
 }
 
-.adm-foto-gruppe {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.adm-foto-gruppe legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-  font-weight: 700;
-}
-
+/* Formate: auf dem Handy eine waagrecht wischbare Zeile. */
 .adm-foto-formate {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+@media (min-width: 48rem) {
+  .adm-foto-formate {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 }
 
 .adm-foto-format {
+  display: inline-flex;
+  flex: 0 0 auto;
   flex-direction: column;
-  gap: 0;
-  padding-inline: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0.35rem 0.95rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--blue-700);
+  font: inherit;
+  font-weight: 700;
   line-height: 1.15;
+  cursor: pointer;
+}
+
+.adm-foto-format:hover {
+  border-color: var(--blue-700);
+}
+
+.adm-foto-format:focus-visible {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 2px;
 }
 
 .adm-foto-format small {
@@ -1126,64 +1253,48 @@ html.adm-mit-vorschau .adm-leiste {
 }
 
 .adm-foto-format[aria-pressed='true'] {
+  border-color: var(--blue-700);
   background: var(--blue-700);
   color: #fff;
 }
 
-.adm-foto-zoom {
+.adm-foto-ergebnis {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+.adm-foto-felder {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 48px;
-  align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-.adm-foto-zoom input[type='range'] {
-  width: 100%;
-  height: 48px;
-  accent-color: var(--blue-700);
+@media (min-width: 48rem) {
+  .adm-foto-felder {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
 }
 
-.adm-foto-quadrat {
-  width: 48px;
-  min-width: 48px;
-  height: 48px;
-  padding: 0;
-  font-size: 1.3rem;
+.adm-foto-felder .adm-feld {
+  margin: 0;
 }
 
-.adm-foto-pfeile {
-  display: grid;
-  grid-template-columns: repeat(3, 48px);
-  grid-template-areas:
-    '. hoch .'
-    'links . rechts'
-    '. runter .';
-  gap: var(--space-1);
+.adm-foto-felder label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
 }
 
-.adm-foto-pfeile [data-richtung='hoch'] { grid-area: hoch; }
-.adm-foto-pfeile [data-richtung='links'] { grid-area: links; }
-.adm-foto-pfeile [data-richtung='rechts'] { grid-area: rechts; }
-.adm-foto-pfeile [data-richtung='runter'] { grid-area: runter; }
-
-.adm-foto-nachweis {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.adm-foto-nachweis__eingabe,
-.adm-foto-dialog__steuerung input[type='text'] {
+.adm-foto-dialog input[type='text'],
+.adm-foto-dialog select {
   width: 100%;
   min-height: 48px;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-m);
+  background: #fff;
   font: inherit;
-}
-
-.adm-foto-nachweis__eingabe {
-  margin-inline-start: 2.2rem;
-  width: calc(100% - 2.2rem);
 }
 
 .adm-foto-dialog__fuss {

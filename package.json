@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "logo": "node scripts/prepare-logo.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "demo": "node scripts/redaktion-demo.mjs"
   },
   "engines": {
     "node": ">=20.10.0"

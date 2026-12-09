@@ -120,10 +120,15 @@ test('Ausschnitt: gleiche Bildteile auf Handy, Tablet und Desktop – im Beitrag
   const dialog = page.getByRole('dialog', { name: /Ausschnitt bearbeiten/ });
   await expect(dialog.getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
   await dialog.getByRole('button', { name: 'Quadrat' }).click();
-  await dialog.getByRole('button', { name: 'Vergrößern' }).click();
-  await dialog.getByRole('button', { name: 'Vergrößern' }).click();
-  // Tastatur auf der Bildfläche: verschieben
-  await dialog.locator('.adm-foto-buehne').focus();
+  // Ecke unten rechts nach innen ziehen – das Format bleibt gesperrt.
+  const ecke = (await dialog.getByRole('button', { name: /^Ecke unten rechts/ }).boundingBox())!;
+  await page.mouse.move(ecke.x + ecke.width / 2, ecke.y + ecke.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ecke.x + ecke.width / 2 - 90, ecke.y + ecke.height / 2 - 90, { steps: 6 });
+  await page.mouse.up();
+  await expect(dialog.locator('.adm-foto-ergebnis')).toContainText('Quadrat');
+  // Tastatur auf dem Rahmen: verschieben
+  await dialog.getByRole('group', { name: /^Ausschnitt\./ }).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Shift+ArrowDown');
   await dialog.getByRole('button', { name: 'Übernehmen' }).click();
@@ -227,26 +232,20 @@ test('Fotohinweise: Standard, eigene Quelle und „kein Hinweis" – in Redaktio
     [...(f as HTMLIFrameElement).contentDocument!.querySelectorAll<HTMLElement>('[data-v-bilder] .foto__nachweis')]
       .filter((n) => !n.hidden).map((n) => n.textContent));
 
-  await expect(page.locator('#titelbild .adm-bildkarte__zusammenfassung')).toContainText('Foto: Hartmut (Standard)');
+  // Der Fotohinweis steht direkt an der Bildkarte – nicht im Zuschnitt-Dialog.
+  const karte = page.locator('#titelbild');
+  const auswahl = karte.getByLabel('Fotohinweis', { exact: true });
+  await expect(auswahl).toHaveValue('standard');
   await expect.poll(nachweis).toEqual(['Foto: Hartmut']);
 
-  const oeffnen = async () => {
-    await page.locator('#titelbild').getByRole('button', { name: 'Ausschnitt bearbeiten' }).click();
-    const d = page.getByRole('dialog');
-    await expect(d.getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
-    return d;
-  };
-
-  let dialog = await oeffnen();
-  await dialog.getByLabel('Andere Quelle', { exact: true }).check();
-  await dialog.getByLabel('Andere Quelle des Fotos').fill('Anna Beispiel');
-  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
-  await expect(page.locator('#titelbild .adm-bildkarte__zusammenfassung')).toContainText('Foto: Anna Beispiel');
+  await auswahl.selectOption('eigen');
+  const quelle = karte.getByLabel('Fotohinweis: Quelle');
+  await expect(quelle).toBeFocused();
+  await quelle.fill('Anna Beispiel');
   await expect.poll(nachweis).toEqual(['Foto: Anna Beispiel']);
 
-  dialog = await oeffnen();
-  await dialog.getByLabel(/Kein Fotohinweis/).check();
-  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+  await auswahl.selectOption('ohne');
+  await expect(quelle).toBeHidden();
   await expect.poll(nachweis).toEqual([]);
 
   await page.locator('#speichern').click();
@@ -290,4 +289,39 @@ test('Tablet drehen: Eingaben, Gerätewahl und Vorschau bleiben erhalten', async
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(page.locator('#f-title')).toHaveValue('Neuer Titel beim Drehen');
   await expect(page.locator('#vorschau-knopf')).toBeVisible();
+});
+test('Zuschnitt frei: Seite ziehen, Tippen setzt den Rahmen, Ganzes Foto setzt zurück (Handy)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await beitragOeffnen(page);
+  await page.locator('#titelbild').getByRole('button', { name: 'Ausschnitt von Titelbild bearbeiten' }).click();
+  const dialog = page.getByRole('dialog', { name: /Ausschnitt bearbeiten/ });
+  await expect(dialog.getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Ganzes Foto' }).click();
+  await expect(dialog.getByRole('button', { name: 'Frei' })).toHaveAttribute('aria-pressed', 'true');
+  const ergebnis = dialog.locator('.adm-foto-ergebnis');
+  await expect(ergebnis).toHaveText('Ganzes Foto');
+
+  // Rechte Seite um ein Drittel nach innen ziehen: nur die Breite ändert sich.
+  const flaeche = (await dialog.locator('.adm-zuschnitt').boundingBox())!;
+  const seite = (await dialog.locator('[data-griff="e"]').boundingBox())!;
+  await page.mouse.move(seite.x + seite.width / 2, seite.y + seite.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(seite.x + seite.width / 2 - flaeche.width / 3, seite.y + seite.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(ergebnis).toContainText(/67 % × 100 %/);
+
+  // Tippen ganz rechts ins Foto: Rahmen springt an den rechten Rand.
+  await page.mouse.click(flaeche.x + flaeche.width - 4, flaeche.y + flaeche.height / 2);
+  const rahmen = (await dialog.locator('.adm-zuschnitt__rahmen').boundingBox())!;
+  expect(Math.abs(rahmen.x + rahmen.width - (flaeche.x + flaeche.width))).toBeLessThan(2);
+
+  // Alle Bedienflächen ≥ 48 px, kein waagrechtes Scrollen.
+  const klein = await dialog.locator('button:visible').evaluateAll((k) =>
+    k.filter((b) => b.getBoundingClientRect().height < 47.5 || b.getBoundingClientRect().width < 47.5).map((b) => b.getAttribute('aria-label') ?? b.textContent));
+  expect(klein).toEqual([]);
+
+  await dialog.getByRole('button', { name: 'Ganzes Foto' }).click();
+  await expect(ergebnis).toHaveText('Ganzes Foto');
+  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.locator('#titelbild .adm-bildkarte__zusammenfassung')).toContainText('Ganzes Foto');
 });
