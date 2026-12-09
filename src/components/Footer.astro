@@ -23,7 +23,7 @@ const social = [
   <div class="wrap footer-main">
     <div class="footer-brand">
       <p class="footer-wordmark">Europa <span>Show</span> Tanzgarde</p>
-      <p>{site.claim}</p>
+      <p data-v="claim">{site.claim}</p>
       {
         social.length > 0 && (
           <ul class="footer-social" aria-label="Social Media">
@@ -54,13 +54,13 @@ const social = [
 
     <div class="footer-contact">
       <p class="footer-title">Kontakt</p>
-      <a href={`mailto:${site.email}`}>{site.email}</a>
-      <p>{site.location}</p>
+      <a href={`mailto:${site.email}`} data-v="email" data-v-mail="email">{site.email}</a>
+      <p data-v="location">{site.location}</p>
     </div>
   </div>
 
   <div class="wrap footer-bottom">
-    <p>© {year} {site.name} {site.footerText}</p>
+    <p>© {year} <span data-v="name">{site.name}</span> <span data-v="footerText">{site.footerText}</span></p>
     <p class="footer-legal"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></p>
   </div>
 </footer>

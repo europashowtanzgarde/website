@@ -11,20 +11,21 @@ interface Props {
 }
 
 const { post, featured = false, showDate = true } = Astro.props;
-const { title, date, dateLabel, hideDate, description, cover, teaserFocusY, teaserZoom } = post.data;
+const { title, date, dateLabel, hideDate, description, cover, teaserFocusY, teaserZoom, coverFoto } = post.data;
 const href = `/aktuelles/${post.id}`;
 // Bildausschnitt der Teaser-Karte – redaktionell einstellbar (siehe lib/bild.ts).
 const teaser = bildProps({ focusY: teaserFocusY, zoom: teaserZoom });
 ---
 
-<article class:list={['post-teaser', { 'is-featured': featured }]}>
+<!-- data-eintrag / data-v*: Ankerpunkte für die Redaktions-Vorschau (scripts/vorschau-seite.ts). -->
+<article class:list={['post-teaser', { 'is-featured': featured }]} data-eintrag={post.id} data-datum={isoDate(date)}>
   <a class="post-teaser__media" href={href} tabindex="-1" aria-hidden="true">
-    <CmsImage src={cover} alt="" seed={post.id} ratio={featured ? '16 / 10' : '3 / 2'} loading={featured ? 'eager' : 'lazy'} position={teaser.position} scale={teaser.scale} />
+    <CmsImage src={cover} alt="" seed={post.id} ratio={featured ? '16 / 10' : '3 / 2'} loading={featured ? 'eager' : 'lazy'} position={teaser.position} scale={teaser.scale} foto={coverFoto} vorschau="cover" />
   </a>
   <div class="post-teaser__body">
-    {showDate && !hideDate && <time datetime={isoDate(date)}>{dateLabel ?? formatDate(date)}</time>}
-    <h3><a href={href}>{title}</a></h3>
-    <p>{description}</p>
+    {showDate && !hideDate && <time datetime={isoDate(date)} data-v="datum">{dateLabel ?? formatDate(date)}</time>}
+    <h3><a href={href} data-v="title">{title}</a></h3>
+    <p data-v="description">{description}</p>
     <span class="post-teaser__more" aria-hidden="true">Weiterlesen <span>→</span></span>
   </div>
 </article>

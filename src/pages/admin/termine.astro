@@ -102,6 +102,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       Zwischenspeicher, alsGeaendertMarkieren, alsGespeichertMarkieren, istGeaendert,
       speichernKuerzel, loeschenBestaetigen,
     } from '../../scripts/admin-kern';
+    import { arbeitsplatzEinrichten } from '../../scripts/admin-arbeitsplatz';
 
     interface Termin {
       name: string;
@@ -133,6 +134,11 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     let aktuellerName = '';
     let aktuelleSha = '';
     const entwurf = new Zwischenspeicher<Record<string, unknown>>('redaktion:termin-entwurf');
+    const platz = arbeitsplatzEinrichten({
+      ansichten: ['termine', 'startseite'],
+      aktiv: () => !ansichtFormular.hidden,
+      entwurf: () => ({ art: 'termin', id: aktuellerName || undefined, daten: felderLesen() }),
+    });
 
     // --- Liste ---------------------------------------------------------------
 
@@ -204,7 +210,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         aktionen.className = 'adm-eintrag__aktionen';
         const bearbeiten = document.createElement('button');
         bearbeiten.type = 'button';
-        bearbeiten.className = 'adm-knopf adm-knopf--leise adm-knopf--klein';
+        bearbeiten.className = 'adm-knopf adm-knopf--leise';
         bearbeiten.textContent = 'Bearbeiten';
         bearbeiten.addEventListener('click', () => formularOeffnen(t.name));
         aktionen.append(bearbeiten);
@@ -286,7 +292,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       ansichtFormular.hidden = false;
       leiste.hidden = false;
       alsGespeichertMarkieren();
-      eingabe("title").focus();
+      platz.aktualisieren();
+      window.scrollTo({ top: 0 });
+      eingabe('title').focus({ preventScroll: true });
     }
 
     function formularSchliessen() {
@@ -294,6 +302,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       leiste.hidden = true;
       ansichtListe.hidden = false;
       alsGespeichertMarkieren();
+      platz.aktualisieren();
       window.scrollTo({ top: 0 });
     }
 

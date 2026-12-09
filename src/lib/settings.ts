@@ -1,6 +1,7 @@
 import { z } from 'astro:schema';
 import siteRaw from '../data/site.json';
 import homeRaw from '../data/homepage.json';
+import { fotoSchema } from './foto-schema';
 
 /**
  * Globale Einstellungen & Startseiten-Inhalte als typsichere Singletons.
@@ -11,6 +12,7 @@ import homeRaw from '../data/homepage.json';
  */
 
 const siteSchema = z.object({
+  photoCredit: z.string().max(160).default('Hartmut'),
   name: z.string(),
   shortName: z.string(),
   claim: z.string(),
@@ -30,6 +32,7 @@ const siteSchema = z.object({
         .default([]),
       bild: z.string().default(''),
       bildAlt: z.string().default(''),
+      foto: fotoSchema.optional(),
     })
     .default({ intro: [], adresse: [], telefon: [], bild: '', bildAlt: '' }),
   social: z.object({
@@ -54,6 +57,7 @@ const homepageSchema = z.object({
   /** Großes Bühnenfoto ganz oben. Stand früher fest in `Hero.astro`. */
   heroImage: z.string().default(''),
   heroImageAlt: z.string().default(''),
+  heroFoto: fotoSchema.optional(),
   heroTitle: z.string(),
   heroHighlight: z.string(),
   heroText: z.string(),

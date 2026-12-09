@@ -1,0 +1,49 @@
+---
+/**
+ * Gemeinsame Bilddarstellung für alle redaktionell gepflegten Fotos.
+ *
+ * - Mit gespeichertem Ausschnitt bekommt der Rahmen dessen Seitenverhältnis
+ *   und das Foto wird so vergrößert und verschoben, dass genau dieser
+ *   Ausschnitt sichtbar ist – auf jedem Gerät gleich (siehe lib/foto.ts).
+ * - Ohne Ausschnitt bleibt die bisherige Darstellung des eingeschlossenen
+ *   Bildes unverändert (Fokus, Zoom, `crop169`).
+ * - Darunter (oder bei Vollbild-Fotos in der Ecke) steht der Fotohinweis.
+ *
+ * `vorschau` benennt das Feld für die Redaktions-Vorschau, die Ausschnitt und
+ * Fotohinweis live aus dem Formular übernimmt.
+ */
+import { fotoNachweis, fotoVariablen, type FotoAngaben, type NachweisArt } from '../lib/foto';
+import { site } from '../lib/settings';
+
+interface Props {
+  foto?: FotoAngaben;
+  /** `dokument`: kein Standard-Fotohinweis (Flyer, Logos, Zeitungsartikel). */
+  art?: NachweisArt;
+  /** Lage des Fotohinweises; `false` blendet ihn ganz aus. */
+  nachweis?: 'unter' | 'innen' | false;
+  /** Rahmen füllt die Höhe des Elternelements (nur ohne Ausschnitt). */
+  fuellen?: boolean;
+  /** Höchste Höhe eines ausgeschnittenen Fotos, z. B. `36rem`. */
+  maxHoehe?: string;
+  vorschau?: string;
+  class?: string;
+}
+
+const { foto, art = 'verein', nachweis = 'unter', fuellen = false, maxHoehe, vorschau, class: klasse } = Astro.props;
+const mitAusschnitt = Boolean(foto?.crop && foto.ratio);
+const text = nachweis === false ? '' : fotoNachweis(foto, site.photoCredit, art);
+const stil = { ...fotoVariablen(foto), ...(maxHoehe ? { '--foto-max-hoehe': maxHoehe } : {}) };
+---
+
+<div
+  class:list={['foto', klasse, { 'foto--fuellen': fuellen, 'foto--nachweis-innen': nachweis === 'innen' }]}
+  data-v-foto={vorschau}
+  data-foto-art={art}
+  data-foto-eigen={foto?.credit || undefined}
+  data-foto-ohne={foto?.noCredit ? '' : undefined}
+>
+  <div class:list={['foto__rahmen', { 'foto__rahmen--ausschnitt': mitAusschnitt }]} style={stil}>
+    <slot />
+  </div>
+  {nachweis !== false && <small class="foto__nachweis" hidden={!text}>{text}</small>}
+</div>

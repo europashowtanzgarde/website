@@ -13,11 +13,24 @@
                  erhöhen die Fehlerquote.
 */
 
+.adm *,
+.adm *::before,
+.adm *::after {
+  box-sizing: border-box;
+}
+
+/* `hidden` gilt immer – auch bei Knöpfen mit eigener display-Angabe. */
+.adm [hidden] {
+  display: none !important;
+}
+
 .adm {
+  font-family: var(--font-body);
+  line-height: var(--leading-normal, 1.5);
   --adm-max: 62rem;
   --adm-form-max: 40rem;
-  /* Höhe der klebenden Aktionsleiste; wird per JS an die Tastatur angepasst. */
-  --adm-leiste: 4.5rem;
+  /* Höhe der klebenden Aktionsleiste (schmal zweizeilig). */
+  --adm-leiste: 7.5rem;
   min-height: 100dvh;
   background: var(--surface-soft);
   color: var(--text);
@@ -53,8 +66,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   margin-inline-start: calc(var(--space-2) * -1);
   border-radius: var(--radius-m);
   color: inherit;
@@ -202,7 +215,7 @@
 .adm-feld textarea,
 .adm-feld select {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-m);
@@ -241,7 +254,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: 48px;
   cursor: pointer;
 }
 
@@ -259,7 +272,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4ch;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--blue-700);
   border-radius: var(--radius-m);
@@ -300,8 +313,17 @@
   color: #fff;
 }
 
+.adm-knopf:focus-visible,
+.adm-icon:focus-visible,
+.adm-segment__knopf:focus-visible,
+.adm-bildfeld__leer:focus-visible,
+.adm-werkzeuge button:focus-visible {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
 .adm-knopf--klein {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.35rem 0.7rem;
   font-size: var(--step--1);
 }
@@ -310,8 +332,8 @@
 .adm-icon {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-m);
@@ -351,17 +373,46 @@
 
 .adm-leiste__innen {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   width: 100%;
   max-width: var(--adm-max);
   margin-inline: auto;
 }
 
+.adm-leiste__innen > .adm-knopf {
+  flex: 1 1 auto;
+}
+
+/* Schmal: Status als eigene Zeile über den Knöpfen. */
 .adm-leiste__status {
-  margin-inline-start: auto;
+  order: -1;
+  flex-basis: 100%;
+  min-height: 1.2em;
   font-size: var(--step--1);
   color: var(--text-muted);
+}
+
+.adm-leiste__status.ist-ungespeichert {
+  font-weight: 700;
+  color: var(--blue-700);
+}
+
+@media (min-width: 40rem) {
+  .adm {
+    --adm-leiste: 5rem;
+  }
+
+  .adm-leiste__innen > .adm-knopf {
+    flex: 0 0 auto;
+  }
+
+  .adm-leiste__status {
+    order: 0;
+    flex-basis: auto;
+    margin-inline-start: auto;
+  }
 }
 
 /* --- Meldungen ----------------------------------------------------------- */
@@ -422,8 +473,8 @@
 }
 
 .adm-werkzeuge button {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 0.6rem;
   border: 1px solid transparent;
   border-radius: var(--radius-s, 6px);
@@ -463,44 +514,18 @@
 
 /* --- Bilder -------------------------------------------------------------- */
 
-.adm-bild {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-3);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-m);
-  background: #fff;
-}
-
-.adm-bild + .adm-bild {
-  margin-top: var(--space-3);
-}
-
-.adm-bild__vorschau {
-  flex-shrink: 0;
-  width: 5.5rem;
-  height: 5.5rem;
-  border-radius: var(--radius-m);
-  background: var(--surface-soft-blue);
-  object-fit: cover;
-}
-
-.adm-bild__felder {
-  flex: 1;
-  min-width: 0;
-}
-
-.adm-bild__reihe {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
 .adm-fortschritt {
   margin-top: var(--space-3);
   font-size: var(--step--1);
   color: var(--text-muted);
+}
+
+/* Zweispaltige Zeilen (Eckdaten, Telefonnummern) mit Entfernen-Knopf. */
+.adm-fakt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 /* --- Sonstiges ----------------------------------------------------------- */
@@ -526,4 +551,673 @@
 
 @media (prefers-reduced-motion: reduce) {
   .adm-leiste { transition: none; }
+}
+
+/* --- Hilfen ---------------------------------------------------------------- */
+
+.adm-nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Fokussierte Felder nicht unter Kopf oder Aktionsleiste verstecken. */
+html:has(body.adm) {
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(var(--adm-leiste) + var(--adm-tastatur, 0px) + 1rem);
+}
+
+html.adm-dialog-offen,
+html.adm-vorschau-vollbild {
+  overflow: hidden;
+}
+
+.adm-icon--gefahr {
+  color: var(--red-700);
+}
+
+.adm-feld--eng {
+  margin-bottom: var(--space-3);
+}
+
+.adm-feld--eng > label {
+  margin-bottom: var(--space-1);
+  font-size: var(--step--1);
+}
+
+/* --- Segmentknöpfe (Gerät, Maßstab) ----------------------------------------- */
+
+.adm-segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--blue-700);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: #fff;
+}
+
+.adm-segment__knopf {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-inline-end: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--blue-700);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adm-segment__knopf:last-child {
+  border-inline-end: 0;
+}
+
+.adm-segment__knopf[aria-pressed='true'] {
+  background: var(--blue-700);
+  color: #fff;
+}
+
+/* --- Vorschau ---------------------------------------------------------------- */
+
+.adm-vorschau {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-soft-blue);
+}
+
+.adm-vorschau[hidden] {
+  display: none;
+}
+
+.adm-vorschau__kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline-strong);
+  background: #fff;
+}
+
+.adm-vorschau__ansicht {
+  min-height: 48px;
+  max-width: 100%;
+  padding: 0 0.6rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-m);
+  background: #fff;
+  font: inherit;
+}
+
+.adm-vorschau__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+.adm-vorschau__zustand.ist-fehler {
+  font-weight: 700;
+  color: var(--red-700);
+}
+
+.adm-vorschau__flaeche {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-start;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.adm-vorschau[data-massstab='100'] .adm-vorschau__flaeche {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.adm-vorschau__skala {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 24px rgb(9 12 29 / 0.14);
+}
+
+.adm-vorschau__skala iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+}
+
+.adm-vorschau__zurueck {
+  display: none;
+}
+
+/* Vollbild (schmale Fenster) */
+html.adm-vorschau-vollbild .adm-vorschau {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+html.adm-vorschau-vollbild .adm-vorschau__zurueck {
+  display: inline-flex;
+}
+
+html.adm-vorschau-vollbild .adm-vorschau__breit-nur {
+  display: none;
+}
+
+html.adm-vorschau-vollbild .adm-kopf,
+html.adm-vorschau-vollbild .adm-inhalt,
+html.adm-vorschau-vollbild .adm-leiste {
+  visibility: hidden;
+}
+
+/* Nebeneinander (ab 64rem) */
+html.adm-mit-vorschau .adm {
+  --adm-vorschau-b: clamp(24rem, 46vw, 52rem);
+}
+
+html.adm-vorschau-gross .adm {
+  --adm-vorschau-b: max(24rem, 64vw);
+}
+
+html.adm-mit-vorschau .adm-vorschau {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  width: var(--adm-vorschau-b);
+  border-inline-start: 1px solid var(--hairline-strong);
+}
+
+html.adm-mit-vorschau .adm-kopf__innen,
+html.adm-mit-vorschau .adm-inhalt,
+html.adm-mit-vorschau .adm-leiste__innen {
+  margin-inline: 0 auto;
+}
+
+html.adm-mit-vorschau .adm-kopf,
+html.adm-mit-vorschau .adm-inhalt {
+  margin-inline-end: var(--adm-vorschau-b);
+}
+
+html.adm-mit-vorschau .adm-leiste {
+  right: var(--adm-vorschau-b);
+}
+
+/* --- Bildfelder ------------------------------------------------------------ */
+
+.adm-bildfeld,
+.adm-bildliste {
+  position: relative;
+  border-radius: var(--radius-m);
+}
+
+.adm-bildfeld.ist-ablage,
+.adm-bildliste.ist-ablage {
+  outline: 3px dashed var(--blue-500);
+  outline-offset: 4px;
+}
+
+.adm-bildfeld__leer {
+  display: grid;
+  gap: var(--space-1);
+  place-content: center;
+  width: 100%;
+  min-height: 8rem;
+  padding: var(--space-4);
+  border: 2px dashed var(--hairline-strong);
+  border-radius: var(--radius-m);
+  background: #fff;
+  color: var(--blue-700);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.adm-bildfeld__leer small {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.adm-bildfeld__leer:hover {
+  border-color: var(--blue-500);
+  background: var(--surface-soft-blue);
+}
+
+.adm-bildfeld__meldung:empty {
+  display: none;
+}
+
+.adm-bildfeld__meldung {
+  margin-top: var(--space-2);
+  font-size: var(--step--1);
+  color: var(--blue-700);
+}
+
+.adm-bildliste__kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.adm-bildliste__kopf .adm-feld__hinweis {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+
+.adm-bildliste__liste {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-bildkarte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  background: #fff;
+}
+
+@media (min-width: 30rem) {
+  .adm-bildkarte {
+    grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.adm-bildkarte__bild-spalte {
+  position: relative;
+}
+
+.adm-bildkarte__nr {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  min-width: 1.75rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(9 12 29 / 0.72);
+  color: #fff;
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-align: center;
+}
+
+.adm-bildkarte__bild,
+.adm-miniatur,
+.adm-fliesstext-foto__bild {
+  --foto-max-hoehe: 11rem;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: var(--surface-soft-blue);
+}
+
+.adm-bildkarte__bild.ist-ganz img,
+.adm-miniatur.ist-ganz img,
+.adm-fliesstext-foto__bild.ist-ganz img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 11rem;
+  object-fit: contain;
+}
+
+.ist-defekt::after {
+  content: 'Foto nicht erreichbar';
+  display: block;
+  padding: var(--space-3);
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+.adm-bildkarte__zusammenfassung {
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+.adm-bildkarte__aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.adm-bildkarte__sortieren {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.adm-rueckgaengig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--blue-700);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* --- Fotos im Texteditor ----------------------------------------------------- */
+
+.adm-fliesstext-foto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-block: 1em;
+  padding: var(--space-3);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface-soft);
+  user-select: none;
+}
+
+@media (min-width: 30rem) {
+  .adm-fliesstext-foto {
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.adm-fliesstext-foto__titel {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.adm-fliesstext-foto__aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* --- Dialog „Ausschnitt bearbeiten" ------------------------------------------ */
+
+.adm-foto-dialog {
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: var(--text);
+}
+
+.adm-foto-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.adm-foto-dialog::backdrop {
+  background: rgb(9 12 29 / 0.62);
+}
+
+@media (min-width: 48rem) and (min-height: 36rem) {
+  .adm-foto-dialog {
+    width: min(72rem, 94vw);
+    height: min(56rem, 94dvh);
+    margin: auto;
+    border-radius: 0.75rem;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+  }
+}
+
+.adm-foto-dialog__kopf {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.adm-foto-dialog__kopf h2 {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  color: var(--blue-700);
+}
+
+.adm-foto-dialog__kopf .adm-feld__hinweis {
+  margin-top: var(--space-1);
+}
+
+.adm-foto-dialog__haupt {
+  display: grid;
+  grid-template-rows: minmax(16rem, 55dvh) auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 48rem) {
+  .adm-foto-dialog__haupt {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+    overflow: hidden;
+  }
+
+  .adm-foto-dialog__steuerung {
+    overflow: auto;
+    border-inline-start: 1px solid var(--hairline);
+  }
+}
+
+.adm-foto-buehne {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+  overflow: hidden;
+  background: #1b2135;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.adm-foto-buehne.ist-am-ziehen {
+  cursor: grabbing;
+}
+
+.adm-foto-buehne:focus-visible {
+  outline: 3px solid var(--blue-300, #8fb4ff);
+  outline-offset: -3px;
+}
+
+.adm-foto-buehne .adm-foto-buehne__rahmen {
+  width: var(--rahmen-b, 50%) !important;
+  max-width: none;
+  height: var(--rahmen-h, 50%) !important;
+  aspect-ratio: auto;
+  margin: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+}
+
+.adm-foto-buehne__rahmen img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* Außerhalb des Rahmens abgedunkelt, Drittel-Linien als Orientierung. */
+.adm-foto-buehne__rahmen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 200vmax rgb(9 12 29 / 0.62);
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+  pointer-events: none;
+}
+
+.adm-foto-buehne__lade {
+  position: absolute;
+  inset: auto var(--space-4);
+  z-index: 2;
+  color: #fff;
+  text-align: center;
+}
+
+.adm-foto-dialog__steuerung {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.adm-foto-gruppe {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.adm-foto-gruppe legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.adm-foto-formate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.adm-foto-format {
+  flex-direction: column;
+  gap: 0;
+  padding-inline: 0.8rem;
+  line-height: 1.15;
+}
+
+.adm-foto-format small {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.adm-foto-format[aria-pressed='true'] {
+  background: var(--blue-700);
+  color: #fff;
+}
+
+.adm-foto-zoom {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.adm-foto-zoom input[type='range'] {
+  width: 100%;
+  height: 48px;
+  accent-color: var(--blue-700);
+}
+
+.adm-foto-quadrat {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+.adm-foto-pfeile {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  grid-template-areas:
+    '. hoch .'
+    'links . rechts'
+    '. runter .';
+  gap: var(--space-1);
+}
+
+.adm-foto-pfeile [data-richtung='hoch'] { grid-area: hoch; }
+.adm-foto-pfeile [data-richtung='links'] { grid-area: links; }
+.adm-foto-pfeile [data-richtung='rechts'] { grid-area: rechts; }
+.adm-foto-pfeile [data-richtung='runter'] { grid-area: runter; }
+
+.adm-foto-nachweis {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.adm-foto-nachweis__eingabe,
+.adm-foto-dialog__steuerung input[type='text'] {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-m);
+  font: inherit;
+}
+
+.adm-foto-nachweis__eingabe {
+  margin-inline-start: 2.2rem;
+  width: calc(100% - 2.2rem);
+}
+
+.adm-foto-dialog__fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hairline-strong);
+  background: #fff;
+}
+
+.adm-foto-dialog__abstand {
+  flex: 1 1 0;
+}
+
+@media (max-width: 26rem) {
+  .adm-foto-dialog__fuss .adm-knopf {
+    flex: 1 1 auto;
+  }
+
+  .adm-foto-dialog__abstand {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+/* „Nicht gespeichert" erscheint, solange die Statuszeile nichts anderes meldet. */
+html.adm-ungespeichert .adm-leiste__status:empty::before {
+  content: 'Nicht gespeichert';
+  font-weight: 700;
+  color: var(--blue-700);
 }

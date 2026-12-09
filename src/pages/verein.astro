@@ -20,11 +20,11 @@ const timeline = await getChronik();
       <div class="club-history__content">
         <ol class="timeline">
           {timeline.map((item) => (
-            <li class={`timeline-${item.year}`}>
-              <time>{item.year}</time>
+            <li class={`timeline-${item.year}`} data-eintrag={item.id} data-jahr={item.year}>
+              <time data-v="year">{item.year}</time>
               <div><h3 class:list={{
                 'timeline__title--nowrap': item.nowrap,
-              }}>{item.title}</h3><p>{item.text}</p></div>
+              }} data-v="title">{item.title}</h3><p data-v="text">{item.text}</p></div>
             </li>
           ))}
         </ol>

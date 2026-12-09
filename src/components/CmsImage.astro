@@ -1,5 +1,7 @@
 ---
 import Placeholder from './Placeholder.astro';
+import FotoRahmen from './FotoRahmen.astro';
+import type { FotoAngaben, NachweisArt } from '../lib/foto';
 
 interface Props {
   src?: string;
@@ -12,27 +14,48 @@ interface Props {
   scale?: number;
   offsetX?: string;
   fit?: 'cover' | 'contain';
+  /** Gespeicherter Ausschnitt und Fotohinweis. Hat Vorrang vor Fokus/Zoom. */
+  foto?: FotoAngaben;
+  art?: NachweisArt;
+  nachweis?: 'unter' | 'innen' | false;
+  maxHoehe?: string;
+  /** Feldname für die Redaktions-Vorschau. */
+  vorschau?: string;
 }
 
-const { src, alt = '', ratio = '4 / 3', seed = 'bild', class: klass, loading = 'lazy', position, scale = 1, offsetX = '0', fit = 'cover' } = Astro.props;
+const {
+  src, alt = '', ratio = '4 / 3', seed = 'bild', class: klass, loading = 'lazy', position, scale = 1,
+  offsetX = '0', fit = 'cover', foto, art, nachweis, maxHoehe, vorschau,
+} = Astro.props;
+
+// Ältere Fokus- und Zoom-Angaben gelten nur, bis ein Ausschnitt gespeichert ist.
+const altStil = `aspect-ratio:${ratio};object-fit:${fit};${position ? `object-position:${position};` : ''}${scale !== 1 || offsetX !== '0' ? `transform:translateX(${offsetX}) scale(${scale});` : ''}`;
+const stil = foto?.crop && foto.ratio ? undefined : altStil;
 ---
 
 {
   src ? (
-    <img
-      src={src}
-      alt={alt}
-      loading={loading}
-      decoding="async"
-      class:list={['cms-image', klass]}
-      style={`aspect-ratio:${ratio};object-fit:${fit};${position ? `object-position:${position};` : ''}${scale !== 1 || offsetX !== '0' ? `transform:translateX(${offsetX}) scale(${scale});` : ''}`}
-    />
+    <FotoRahmen foto={foto} art={art} nachweis={nachweis} maxHoehe={maxHoehe} vorschau={vorschau} class="cms-foto">
+      <img
+        src={src}
+        alt={alt}
+        loading={loading}
+        decoding="async"
+        class:list={['cms-image', klass]}
+        style={stil}
+        data-alt-stil={altStil}
+      />
+    </FotoRahmen>
   ) : (
     <Placeholder seed={seed} ratio={ratio} class={klass} />
   )
 }
 
 <style>
+  .cms-foto {
+    --foto-radius: var(--radius-m);
+  }
+
   .cms-image {
     width: 100%;
     height: auto;

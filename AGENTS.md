@@ -1,0 +1,10 @@
+# Bedienbarkeit bei Änderungen an Website und Redaktion
+
+- Plane jede UI-Änderung für schmale, mittlere und breite Fenster sowie für Touch, Tastatur und Maus. Prüfe mindestens 320, 390, 768, 1024 und 1440 CSS-Pixel für betroffene Oberflächen.
+- Eigene Hauptaktionen im Editor erhalten mindestens 48 × 48 CSS-Pixel Trefferfläche. Jede Aktion per Ziehen oder Hover braucht eine sichtbare Alternative, die mit Touch und Tastatur funktioniert. Halte den Fokus sichtbar und achte darauf, dass fixierte Leisten Eingaben nicht verdecken.
+- Ordne die Redaktion nach verfügbarem Platz an. Prüfe Tablet-Drehung, Split View, Bildschirmtastatur und Browserzoom. Ein Gerätewechsel oder Wechsel zwischen Bearbeitung und Vorschau erhält Entwurf und Bearbeitungsposition.
+- Die Vorschau zeigt auf jedem Ausgangsgerät Handy (390 × 844), Tablet (768 × 1024) und Desktop (1440 × 900). Einpassen ändert ausschließlich die visuelle Skalierung des iframe. Prüfe für CMS-Änderungen die innere Layoutbreite und den sichtbaren Umbruch.
+- Ein gespeicherter Ausschnitt ist ein Rechteck im Originalfoto und wird überall vollständig und proportional dargestellt. Verwende die gemeinsame Bilddarstellung und Fotohinweis-Logik.
+- Führe für Änderungen an Redaktion und Vorschau `npm run check`, `npm run build` und die Browserprüfungen aus. Prüfe die betroffene Kernaufgabe auf einem echten Touchgerät, wenn verfügbar, und lege offen, welche Geräte noch ausstehen.
+- Die Browserprüfungen liegen in `tests/e2e` und laufen mit `npm run test:browser` gegen den gebauten Stand (vorher `npm run build`); die Redaktions-API wird dort nachgebildet. Lokal kann `PW_KANAL=chrome` einen installierten Chrome verwenden. Neue Bedienabläufe erhalten dort eine Prüfung.
+- Gemeinsame Bausteine der Redaktion: `scripts/admin-arbeitsplatz.ts` (Formular + Vorschau), `scripts/admin-bildfeld.ts` (Einzelbild, Fotoliste), `scripts/admin-foto.ts` (Ausschnitt-Dialog), `lib/foto.ts` (Ausschnitt- und Fotohinweis-Logik für Website, Vorschau und API). Neue Bildfelder nutzen diese statt eigener Lösungen.

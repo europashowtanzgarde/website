@@ -1,0 +1,89 @@
+/* Fotos: Ausschnitt und Fotohinweis ---------------------------------------
+   Gemeinsame Darstellung aus FotoRahmen.astro, dem Markdown-Plugin für Fotos
+   im Fließtext und der Redaktions-Vorschau. Die Werte kommen aus
+   src/lib/foto.ts. `!important` ist hier Absicht: Ein gespeicherter
+   Ausschnitt muss ältere Fokus-/Zoom-Angaben der jeweiligen Seite sicher
+   übersteuern, sonst zeigten Handy und Desktop unterschiedliche Bildteile. */
+
+.foto {
+  position: relative;
+  min-width: 0;
+}
+
+.foto--fuellen,
+.foto--fuellen > .foto__rahmen {
+  height: 100%;
+}
+
+.foto__rahmen--ausschnitt {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: calc(var(--foto-max-hoehe, 1000rem) * var(--foto-format));
+  height: auto !important;
+  aspect-ratio: var(--foto-format);
+  margin-inline: auto;
+  border-radius: var(--foto-radius, 0);
+  background: var(--surface-soft-blue);
+}
+
+.foto__rahmen--ausschnitt img {
+  position: absolute !important;
+  inset: auto !important;
+  top: var(--foto-y) !important;
+  left: var(--foto-x) !important;
+  width: var(--foto-breite) !important;
+  height: var(--foto-hoehe) !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  object-fit: fill !important;
+  object-position: 0 0 !important;
+  transform: none !important;
+  border-radius: 0 !important;
+}
+
+.foto__nachweis {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.foto__nachweis[hidden] {
+  display: none;
+}
+
+.foto--nachweis-innen .foto__nachweis {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 3;
+  max-width: calc(100% - 1.2rem);
+  margin: 0;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(9 12 29 / 0.6);
+  color: #fff;
+}
+
+/* Fotos im Fließtext eines Beitrags (siehe src/lib/fliesstext-foto.ts). */
+.prose .fliesstext-foto {
+  margin-block: 1.6em;
+  --foto-radius: var(--radius-m);
+}
+
+.prose .fliesstext-foto > .foto__rahmen:not(.foto__rahmen--ausschnitt) img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-m);
+}
+
+.prose .fliesstext-foto figcaption {
+  margin-top: 0.4rem;
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}

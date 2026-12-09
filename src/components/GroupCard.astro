@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import CmsImage from './CmsImage.astro';
+import { istVorschau } from '../lib/vorschau';
 
 interface Props {
   group: CollectionEntry<'groups'>;
@@ -9,22 +10,24 @@ interface Props {
 }
 
 const { group, variant = 'detail' } = Astro.props;
-const { name, description, ageGroup, trainingTime, contact, image, imageAlt } = group.data;
+const { name, description, ageGroup, trainingTime, contact, image, imageAlt, foto, order } = group.data;
+// In der Redaktions-Vorschau werden leere Felder versteckt mit ausgegeben.
+const vorschau = istVorschau(Astro.url);
 ---
 
-<article class:list={['group-profile', `is-${variant}`]}>
+<article class:list={['group-profile', `is-${variant}`]} data-eintrag={group.id} data-reihenfolge={order}>
   <div class="group-profile__media">
-    <CmsImage src={image} alt={imageAlt || name} seed={group.id} ratio={variant === 'summary' ? '16 / 10' : '16 / 9'} />
+    <CmsImage src={image} alt={imageAlt || name} seed={group.id} ratio={variant === 'summary' ? '16 / 10' : '16 / 9'} foto={foto} vorschau="image" />
   </div>
   <div class="group-profile__body">
-    {ageGroup && <p class="group-profile__age">{ageGroup}</p>}
-    <h3>{name}</h3>
-    <p class="group-profile__description">{description}</p>
+    {(ageGroup || vorschau) && <p class="group-profile__age" data-v="ageGroup" hidden={!ageGroup}>{ageGroup}</p>}
+    <h3 data-v="name">{name}</h3>
+    <p class="group-profile__description" data-v="description">{description}</p>
     {
-      variant === 'detail' && (trainingTime || contact) && (
-        <dl class="group-profile__facts">
-          {trainingTime && <div><dt>Trainingszeiten</dt><dd>{trainingTime}</dd></div>}
-          {contact && <div><dt>Verantwortlich</dt><dd>{contact}</dd></div>}
+      variant === 'detail' && (trainingTime || contact || vorschau) && (
+        <dl class="group-profile__facts" hidden={!trainingTime && !contact}>
+          {(trainingTime || vorschau) && <div data-v-zeile="trainingTime" hidden={!trainingTime}><dt>Trainingszeiten</dt><dd data-v="trainingTime">{trainingTime}</dd></div>}
+          {(contact || vorschau) && <div data-v-zeile="contact" hidden={!contact}><dt>Verantwortlich</dt><dd data-v="contact">{contact}</dd></div>}
         </dl>
       )
     }
@@ -38,6 +41,7 @@ const { name, description, ageGroup, trainingTime, contact, image, imageAlt } = 
   }
 
   .group-profile__media {
+    --foto-radius: 0;
     min-width: 0;
     width: 100%;
     max-width: 28rem;
@@ -118,6 +122,10 @@ const { name, description, ageGroup, trainingTime, contact, image, imageAlt } = 
     .group-profile.is-detail:nth-child(even) .group-profile__body {
       grid-column: 1;
       grid-row: 1;
+    }
+
+    .group-profile.is-detail .group-profile__media {
+      --foto-radius: var(--radius-m);
     }
 
     .group-profile.is-detail .group-profile__media :global(img),

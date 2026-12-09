@@ -18,10 +18,18 @@ images:
     alt: "Volksfestumzug Jugendgarde und Große Garde – Europa-Show-Tanzgarde"
   - image: "../../assets/gallery/Zeitungsbericht 2016.jpeg"
     alt: "Zeitungsbericht 2016 – Europa-Show-Tanzgarde"
+    foto:
+      noCredit: true
   - image: "../../assets/gallery/Zeitungsbericht Alien.jpg"
     alt: "Zeitungsbericht Alien – Europa-Show-Tanzgarde"
+    foto:
+      noCredit: true
   - image: "../../assets/gallery/Zeitungsbericht Bellac.jpg"
     alt: "Zeitungsbericht Bellac – Europa-Show-Tanzgarde"
+    foto:
+      noCredit: true
   - image: "../../assets/gallery/Zeitungsbericht Las Vegas.jpeg"
     alt: "Zeitungsbericht Las Vegas – Europa-Show-Tanzgarde"
+    foto:
+      noCredit: true
 ---

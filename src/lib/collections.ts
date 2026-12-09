@@ -1,4 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { nachweisName, type FotoAngaben } from './foto';
+import { homepage, site } from './settings';
 
 /**
  * Zentrale Abfrage-Helfer für Inhalte: Entwurfs-Filter, Termin-Logik,
@@ -74,6 +76,30 @@ export async function getGroups(): Promise<CollectionEntry<'groups'>[]> {
 
 // ---- Galerie --------------------------------------------------------------
 
+// ---- Bildnachweise --------------------------------------------------------
+
+/**
+ * Alle am einzelnen Foto eingetragenen Fotohinweise – für die gesammelte
+ * Angabe im Impressum. Der Standard-Hinweis kommt aus den Einstellungen.
+ */
+export async function getBildnachweise(): Promise<string[]> {
+  const fotos: (FotoAngaben | undefined)[] = [homepage.heroFoto, site.kontakt.foto];
+  for (const p of await getPublishedPosts()) {
+    fotos.push(p.data.coverFoto, ...p.data.gallery.map((g) => g.foto));
+  }
+  for (const g of await getGroups()) fotos.push(g.data.foto);
+  for (const b of await getCollection('gallery')) fotos.push(...b.data.images.map((i) => i.foto));
+  const anlass = await getAnlass();
+  if (anlass?.enabled) fotos.push(anlass.foto);
+
+  const namen = new Set<string>();
+  for (const f of fotos) {
+    const name = f?.noCredit ? '' : nachweisName(f?.credit);
+    if (name) namen.add(name);
+  }
+  return [...namen].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
 // ---- Anlass-Block & Chronik ------------------------------------------------
 
 /**
@@ -86,10 +112,10 @@ export async function getAnlass(): Promise<CollectionEntry<'anlass'>['data'] | u
 }
 
 /** Vereinschronik, älteste Jahre zuerst. */
-export async function getChronik(): Promise<CollectionEntry<'chronik'>['data'][]> {
+export async function getChronik(): Promise<(CollectionEntry<'chronik'>['data'] & { id: string })[]> {
   const eintraege = await getCollection('chronik');
   return eintraege
-    .map((e) => e.data)
+    .map((e) => ({ ...e.data, id: e.id }))
     .sort((a, b) => a.year.localeCompare(b.year, 'de'));
 }
 
@@ -100,10 +126,12 @@ export async function getChronik(): Promise<CollectionEntry<'chronik'>['data'][]
  * Überschrift mit leerem Raster darunter, sobald der Vorstand einen Bereich
  * leert.
  */
-export async function getGalleryBereiche(): Promise<CollectionEntry<'gallery'>['data'][]> {
+export async function getGalleryBereiche(
+  { mitLeeren = false }: { mitLeeren?: boolean } = {},
+): Promise<(CollectionEntry<'gallery'>['data'] & { id: string })[]> {
   const bereiche = await getCollection('gallery');
   return bereiche
     .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, 'de'))
-    .map((bereich) => bereich.data)
-    .filter((bereich) => bereich.images.length > 0);
+    .map((bereich) => ({ ...bereich.data, id: bereich.id }))
+    .filter((bereich) => mitLeeren || bereich.images.length > 0);
 }

@@ -64,11 +64,18 @@ Unter *Darstellung des Datums* lässt sich die Datumsanzeige überschreiben
      Beitragsliste und bei Google. Der Zähler zeigt, wie viele der 220 Zeichen
      verbraucht sind.
    - **Einleitung** – steht hervorgehoben am Anfang des Beitrags. Darf leer bleiben.
-   - **Titelbild** – siehe [Bilder](#5-bilder-hochladen).
-   - **Weitere Bilder** – erscheinen als Bildergalerie im Beitrag.
+   - **Titelbild** – siehe [Bilder](#5-bilder-ausschnitt-und-fotohinweis).
+     Es erscheint im Beitrag, in der Beitragsübersicht und auf der Startseite –
+     überall mit demselben Ausschnitt.
+   - **Weitere Bilder** – erscheinen als Bildergalerie im Beitrag. Neue Fotos
+     kommen an den Anfang; sortieren wie in der Galerie.
    - **Text** – der eigentliche Beitrag. Über die Leiste darüber lassen sich
      Wörter **fett** oder *kursiv* setzen, Listen und Zwischenüberschriften
-     einfügen sowie Links setzen.
+     einfügen sowie Links setzen. **+ Foto** setzt ein Foto an die Stelle der
+     Schreibmarke. Danach öffnet sich der Ausschnitt-Dialog, in dem du auch
+     Bildbeschreibung und Bildunterschrift einträgst. Fotos im Text lassen sich
+     über **↑ ↓** absatzweise verschieben, über **Bearbeiten** ändern und über
+     **Entfernen** wieder herausnehmen.
    - **Entwurf** – solange dieser Schalter an ist, erscheint der Beitrag **nicht**
      auf der Website. Zum Veröffentlichen ausschalten.
 3. **Speichern.**
@@ -87,31 +94,64 @@ weitermachen möchtest.
 
 1. Kachel **Galerie** → gewünschten Bereich öffnen
    (*Kindergarde*, *Jugendgarde*, *Große Garde* oder *Vereinsleben & unterwegs*).
-2. **Fotos hinzufügen** – du kannst mehrere auf einmal auswählen.
+2. **+ Fotos hinzufügen** – du kannst mehrere auf einmal auswählen. Neue Fotos
+   kommen **an den Anfang**, in der Reihenfolge deiner Auswahl. Scheitert ein
+   einzelnes Foto, werden die übrigen trotzdem eingefügt; das fehlgeschlagene
+   steht in einer Meldung direkt darüber.
 3. Zu jedem Foto kurz beschreiben, was darauf zu sehen ist.
-4. Mit den Pfeilen **↑ ↓** die Reihenfolge ändern, mit **⤒** ein Foto an den
-   Anfang holen, mit **✕** entfernen.
+4. Reihenfolge: **⤒** ganz nach oben, **↑** eins nach oben, **↓** eins nach
+   unten, **✕** entfernen (direkt danach lässt sich das mit **Rückgängig**
+   zurückholen). Die Nummer oben links im Foto zeigt die Position.
 5. **Speichern.**
 
 Die vier Bereiche sind fest vorgegeben und lassen sich nicht löschen.
 
-> **Querformat bevorzugen.** Die Galerie ordnet die Bilder nach ihrem
-> Seitenverhältnis an. Hochformat-Fotos erscheinen als schmaler Streifen
-> zwischen den breiten Bildern.
+> Jedes Foto erscheint in der Galerie ganz und im Originalformat, solange du
+> keinen Ausschnitt festlegst.
 
 ---
 
-## 5. Bilder hochladen
+## 5. Bilder, Ausschnitt und Fotohinweis
 
-Überall, wo ein Bildfeld ist:
+Überall, wo ein Bildfeld ist (Beiträge, Galerie, Garden, Startseite,
+Kontaktseite):
 
-1. Auf **Bild wählen** tippen. Auf dem Handy kannst du direkt die Kamera oder
-   deine Fotos öffnen.
+1. Auf **… wählen** bzw. **+ Fotos hinzufügen** tippen. Auf dem Handy kannst
+   du direkt die Kamera oder deine Fotos öffnen. Am Rechner kannst du Fotos
+   auch auf das Feld ziehen.
 2. Das Bild wird **automatisch verkleinert** – um die Dateigröße musst du dich
    nicht kümmern. Bei mehreren Fotos zeigt eine Zeile den Fortschritt.
 3. **Bildbeschreibung ausfüllen.** Kurz, was zu sehen ist, z. B. „Kindergarde
-   beim Altstadtfest". Das hilft blinden Menschen und Suchmaschinen – ohne
-   Beschreibung lässt sich nicht speichern.
+   beim Altstadtfest". Das hilft blinden Menschen und Suchmaschinen.
+
+**Ausschnitt bearbeiten.** Ein neues Foto wird zunächst ganz gezeigt. Über
+**Ausschnitt bearbeiten** legst du fest, welcher Teil zu sehen ist:
+
+- **Format** wählen – *Original*, das für diese Stelle **empfohlene** Format
+  oder Quer, Breit, Quadrat, Hoch.
+- Das Foto im hellen Rahmen **verschieben** (Finger oder Maus) und
+  **vergrößern** (zwei Finger, Mausrad, Regler oder **− / +**). Ohne Ziehen geht
+  es mit den Pfeilknöpfen; am Rechner auch mit den Pfeiltasten (mit Umschalt in
+  größeren Schritten) sowie **+** und **−**.
+- **Ganzes Foto** setzt alles zurück. **Übernehmen** merkt den Ausschnitt vor,
+  **Abbrechen** verwirft die Änderung. Gespeichert wird erst mit **Speichern**.
+
+Der Ausschnitt ist auf Handy, Tablet und Desktop **genau derselbe** – nichts
+wird je nach Bildschirm zusätzlich abgeschnitten. Fotos, deren Ausschnitt noch
+nie bearbeitet wurde, behalten ihre bisherige Darstellung.
+
+**Fotohinweis.** Unter jedem Vereinsfoto steht klein „Foto: Hartmut" (der
+Standard aus *Einstellungen → Bildnachweise*). Im Ausschnitt-Dialog kannst du
+pro Foto wählen:
+
+- **Standard** – der Name aus den Einstellungen,
+- **Andere Quelle** – z. B. eine Fotografin oder ein Pressefoto,
+- **Kein Fotohinweis** – für Logos, Flyer, Zeitungsausschnitte und historische
+  Dokumente.
+
+Alle Hinweise stehen zusätzlich gesammelt im **Impressum**. Bilder im
+Anlass-Block der Startseite (meist Flyer) erhalten standardmäßig keinen
+Hinweis.
 
 > Bitte nur Fotos verwenden, an denen der Verein die Rechte hat und bei denen
 > die abgebildeten Personen mit einer Veröffentlichung einverstanden sind –
@@ -123,8 +163,7 @@ Die vier Bereiche sind fest vorgegeben und lassen sich nicht löschen.
 
 Kachel **Startseite**:
 
-- **Großes Bild ganz oben** samt Bildbeschreibung austauschen.
-- **Einleitung** – die beiden Titelzeilen und der Text darunter.
+- **Großes Bild ganz oben** samt Bildbeschreibung und kleiner Zeile austauschen.
 - **Hinweisband** – ein schmaler Hinweis oben auf der Startseite, z. B.
   „Nächster großer Auftritt am …". Ein Schalter blendet ihn ein und aus.
 - **Block für besondere Anlässe** – der große Abschnitt mit Bild, Text und
@@ -141,22 +180,49 @@ Kachel **Startseite**:
   „Sparten" steuert das Feld *Reihenfolge* (kleinere Zahl = weiter oben).
 - **Chronik** – die Vereinsgeschichte auf der Seite „Verein". Ein Eintrag je
   Jahr; die Sortierung erfolgt automatisch.
-- **Einstellungen** – Vereinsname, **Kontaktdaten** (Anschrift, E-Mail,
-  Telefonnummern), Social-Media-Links und die **Impressumsdaten**.
+- **Einstellungen** – Vereinsname, **Bildnachweise** (Standard-Fotohinweis,
+  voreingestellt „Hartmut"), **Kontaktdaten** (Anschrift, E-Mail,
+  Telefonnummern, Foto), Social-Media-Links und die **Impressumsdaten**.
 
 > Die Impressumsfelder sind rechtlich vorgeschrieben und dürfen nicht leer
 > bleiben – der Editor lässt sich sonst nicht speichern.
 
 ---
 
-## 8. Gut zu wissen
+## 8. Vorschau
+
+Jede Bearbeitungsseite zeigt, wie die Änderung auf der Website aussieht –
+**bevor** du speicherst. Die Vorschau speichert und veröffentlicht nichts.
+
+- **Am Rechner und auf großen Tablets** steht die Vorschau rechts neben dem
+  Formular und aktualisiert sich beim Tippen. **Vergrößern** gibt ihr mehr
+  Platz, **Ausblenden** blendet sie aus (**Vorschau einblenden** holt sie
+  zurück).
+- **Auf dem Handy und kleinen Tablets** öffnet **Vorschau** in der Leiste
+  unten eine Vollbildansicht. **← Bearbeiten** (oder die Zurück-Taste des
+  Geräts) führt an dieselbe Stelle im Formular zurück – deine Eingaben bleiben
+  erhalten.
+- **Handy, Tablet, Desktop** zeigt die Seite in der echten Breite dieses
+  Geräts (390, 768 bzw. 1440 Pixel), egal auf welchem Gerät du gerade
+  arbeitest. **Einpassen** verkleinert die Ansicht nur optisch, damit sie ganz
+  sichtbar ist; **100 %** zeigt sie in Originalgröße zum Scrollen.
+- Wo mehrere Seiten betroffen sind (z. B. Beitrag, Beitragsübersicht und
+  Startseite), wählst du die Seite oben links aus.
+
+---
+
+## 9. Gut zu wissen
+
+- **„Nicht gespeichert"** in der Leiste unten zeigt, dass es Änderungen gibt,
+  die noch nicht gespeichert sind.
 
 - **Speichern dauert einen Moment.** Nach dem Klick wird die Änderung
   gespeichert, danach baut die Website sich neu auf. Das dauert ein bis drei
   Minuten. Danach die Seite im Browser neu laden (ggf. mit `Strg`+`F5`).
 - **Am Rechner** speichert auch `Strg`+`S` (auf dem Mac `Cmd`+`S`).
 - **Fehlt eine Angabe**, springt der Editor beim Speichern zum betroffenen Feld
-  und erklärt, was fehlt. Es wird dann nichts gespeichert.
+  und erklärt, was fehlt. Es wird dann nichts gespeichert – deine Eingaben
+  bleiben aber stehen, auch wenn das Speichern oder ein Upload fehlschlägt.
 - **Arbeitet jemand gleichzeitig am selben Eintrag**, meldet der Editor das,
   statt die Änderung der anderen Person zu überschreiben. Dann Seite neu laden.
 - **Bilder bleiben erhalten**, wenn du einen Beitrag löschst. Sie lassen sich
@@ -164,7 +230,7 @@ Kachel **Startseite**:
 
 ---
 
-## 9. Wenn etwas schiefgeht
+## 10. Wenn etwas schiefgeht
 
 - **Tippfehler:** Eintrag erneut öffnen, korrigieren, speichern.
 - **Aus Versehen veröffentlicht:** Beim Beitrag den **Entwurf**-Schalter
