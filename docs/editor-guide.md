@@ -150,7 +150,7 @@ wird je nach Bildschirm zusätzlich abgeschnitten. Fotos, deren Ausschnitt noch
 nie bearbeitet wurde, behalten ihre bisherige Darstellung.
 
 **Fotohinweis.** Unter jedem Vereinsfoto steht klein „Foto: Hartmut" (der
-Standard aus *Einstellungen → Bildnachweise*). Direkt neben jedem Foto wählst
+Standard aus *Einstellungen → Fotograf*). Direkt neben jedem Foto wählst
 du unter **Fotohinweis**:
 
 - **Standard** – der Name aus den Einstellungen,
@@ -189,8 +189,10 @@ Kachel **Startseite**:
   „Sparten" steuert das Feld *Reihenfolge* (kleinere Zahl = weiter oben).
 - **Chronik** – die Vereinsgeschichte auf der Seite „Verein". Ein Eintrag je
   Jahr; die Sortierung erfolgt automatisch.
-- **Einstellungen** – Vereinsname, **Bildnachweise** (Standard-Fotohinweis,
-  voreingestellt „Hartmut"), **Kontaktdaten** (Anschrift, E-Mail,
+- **Einstellungen** – ganz oben der **Fotograf**: der Name, der als
+  „Foto: …" unter allen Vereinsfotos steht (voreingestellt „Hartmut"; leer
+  lassen = kein Hinweis). Nach dem Speichern zeigen alle Fotofelder der
+  Redaktion sofort den neuen Namen. Darunter Vereinsname, **Kontaktdaten** (Anschrift, E-Mail,
   Telefonnummern, Foto), Social-Media-Links und die **Impressumsdaten**.
 
 > Die Impressumsfelder sind rechtlich vorgeschrieben und dürfen nicht leer

@@ -7,6 +7,20 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
   <div id="lade" class="adm-lade">Wird geladen …</div>
 
   <form class="adm-form" id="formular" hidden novalidate>
+    <div class="adm-abschnitt" id="fotograf">
+      <h2 class="adm-abschnitt__titel">Fotograf (Bildnachweis)</h2>
+      <div class="adm-feld" data-feld="photoCredit">
+        <label for="f-photoCredit">Name des Standard-Fotografen</label>
+        <input type="text" id="f-photoCredit" maxlength="160" autocomplete="name" placeholder="z. B. Hartmut" aria-describedby="photoCredit-beispiel photoCredit-hinweis" />
+        <p class="adm-beispiel" id="photoCredit-beispiel" aria-live="polite"></p>
+        <p class="adm-feld__hinweis" id="photoCredit-hinweis">
+          Steht unter jedem Vereinsfoto und gesammelt im Impressum. Für ein Foto
+          von jemand anderem wählst du direkt am Foto unter „Fotohinweis“ eine
+          andere Quelle. Logos, Flyer und Dokumente erhalten keinen Hinweis.
+          Leer lassen, wenn Vereinsfotos ohne Hinweis erscheinen sollen.
+        </p>
+      </div>
+    </div>
     <div class="adm-abschnitt">
       <h2 class="adm-abschnitt__titel">Verein</h2>
       <div class="adm-feld"><label for="f-name">Vollständiger Name</label><input type="text" id="f-name" /></div>
@@ -16,18 +30,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       <div class="adm-feld"><label for="f-footerText">Text in der Fußzeile</label><input type="text" id="f-footerText" /></div>
     </div>
 
-    <div class="adm-abschnitt">
-      <h2 class="adm-abschnitt__titel">Bildnachweise</h2>
-      <div class="adm-feld" data-feld="photoCredit">
-        <label for="f-photoCredit">Standard-Fotohinweis</label>
-        <input type="text" id="f-photoCredit" maxlength="160" autocomplete="off" aria-describedby="photoCredit-hinweis" />
-        <p class="adm-feld__hinweis" id="photoCredit-hinweis">
-          Erscheint als „Foto: …“ unter jedem Vereinsfoto und gesammelt im Impressum.
-          Eine andere Quelle trägst du direkt am Foto unter „Ausschnitt bearbeiten“ ein.
-          Logos, Platzhalter, Flyer und historische Dokumente erhalten keinen Hinweis.
-        </p>
-      </div>
-    </div>
+
     <div class="adm-abschnitt">
       <h2 class="adm-abschnitt__titel">Kontaktseite</h2>
 
@@ -99,6 +102,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       alsGeaendertMarkieren, alsGespeichertMarkieren, speichernKuerzel,
     } from '../../scripts/admin-kern';
     import { einzelbild } from '../../scripts/admin-bildfeld';
+    import { standardNachweisSetzen } from '../../scripts/admin-foto';
     import { arbeitsplatzEinrichten } from '../../scripts/admin-arbeitsplatz';
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -157,6 +161,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       setze('f-bildAlt', k.bildAlt);
       bild.setzen(k.bild ? { image: k.bild, foto: k.foto } : null);
       setze('f-photoCredit', daten.photoCredit ?? 'Hartmut');
+      fotografAnzeigen();
       telefon = (k.telefon ?? []).map((t: { name: string; nummer: string }) => ({ ...t }));
       telefonZeichnen();
     }
@@ -274,6 +279,22 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     $('speichern').addEventListener('click', speichern);
 
     $('formular').addEventListener('input', alsGeaendertMarkieren);
+
+    /** Beispielzeile und Bildkarten (Kontaktfoto) folgen dem Namen beim Tippen. */
+    function fotografAnzeigen() {
+      const name = wert('f-photoCredit').replace(/^Fotos?\s*:?\s+/i, '').trim();
+      const beispiel = $('photoCredit-beispiel');
+      beispiel.replaceChildren();
+      if (name) {
+        const stark = document.createElement('strong');
+        stark.textContent = `Foto: ${name}`;
+        beispiel.append('So steht es unter den Fotos: ', stark);
+      } else {
+        beispiel.textContent = 'Vereinsfotos erscheinen ohne Fotohinweis.';
+      }
+      standardNachweisSetzen(name);
+    }
+    $('f-photoCredit').addEventListener('input', fotografAnzeigen);
     speichernKuerzel(speichern);
 
     laden();

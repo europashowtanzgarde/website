@@ -17,6 +17,7 @@ import {
   type Ausschnitt, type FotoAngaben, type NachweisArt,
 } from '../lib/foto';
 import siteDaten from '../data/site.json';
+import { api } from './admin-kern';
 
 export interface Format {
   wert: number;
@@ -36,8 +37,35 @@ export function ganzesFoto(ratio: number, vorher?: FotoAngaben): FotoAngaben {
   return { ratio, crop: { ...GANZES_FOTO }, credit: vorher?.credit, noCredit: vorher?.noCredit };
 }
 
+/*
+  Standard-Fotohinweis: Der Wert aus dem Build gilt nur bis zum ersten Laden
+  der aktuellen Website-Einstellungen. So zeigen die Bildkarten sofort den
+  in „Einstellungen → Fotograf" gespeicherten Namen, nicht erst nach dem
+  nächsten Neuaufbau der Website.
+*/
+let aktuellerStandard: string | null = null;
+const standardHoerer = new Set<() => void>();
+let standardGeladen = false;
+
 export function standardNachweis(): string {
-  return nachweisName((siteDaten as { photoCredit?: string }).photoCredit);
+  return aktuellerStandard ?? nachweisName((siteDaten as { photoCredit?: string }).photoCredit);
+}
+
+/** Neuen Standard übernehmen (nach dem Laden, beim Tippen, nach dem Speichern). */
+export function standardNachweisSetzen(name: string | undefined) {
+  aktuellerStandard = nachweisName(name);
+  for (const hoerer of standardHoerer) hoerer();
+}
+
+function standardLaden() {
+  if (standardGeladen) return;
+  standardGeladen = true;
+  api<{ daten: { photoCredit?: string } }>('einstellungen/website')
+    .then(({ daten }) => {
+      // Hat die Seite den Wert inzwischen selbst gesetzt (Einstellungen), gilt der.
+      if (aktuellerStandard === null) standardNachweisSetzen(daten.photoCredit ?? '');
+    })
+    .catch(() => { /* Build-Stand bleibt als Rückfall */ });
 }
 
 /** Kurzbeschreibung des Ausschnitts für die Bildkarte, z. B. „Quer 3:2". */
@@ -72,22 +100,40 @@ export function nachweisFeld(
   bezeichnung = 'Fotohinweis',
 ): HTMLElement {
   const id = `nachweis-${++feldZaehler}`;
-  const standard = standardNachweis();
   const feld = document.createElement('div');
   feld.className = 'adm-nachweis';
-  const optionen = art === 'verein' && standard
-    ? [['standard', `Foto: ${standard} (Standard)`], ['eigen', 'Andere Quelle …'], ['ohne', 'Kein Hinweis (Logo, Flyer, Dokument)']]
-    : [['standard', 'Kein Hinweis (Standard)'], ['eigen', 'Quelle angeben …']];
   feld.innerHTML = `
     <label for="${id}">${bezeichnung}</label>
     <div class="adm-nachweis__zeile">
-      <select id="${id}">${optionen.map(([w, t]) => `<option value="${w}">${t}</option>`).join('')}</select>
+      <select id="${id}"></select>
       <input type="text" maxlength="160" autocomplete="off" placeholder="Name der Quelle" aria-label="${bezeichnung}: Quelle">
     </div>`;
   const auswahl = feld.querySelector('select')!;
   const eingabe = feld.querySelector('input')!;
+
+  /** Optionen hängen vom aktuellen Standard-Namen ab und folgen ihm live. */
+  const optionenSetzen = () => {
+    const standard = standardNachweis();
+    const vorher = auswahl.value;
+    const optionen = art === 'verein' && standard
+      ? [['standard', `Foto: ${standard} (Standard)`], ['eigen', 'Andere Quelle …'], ['ohne', 'Kein Hinweis (Logo, Flyer, Dokument)']]
+      : [['standard', 'Kein Hinweis (Standard)'], ['eigen', 'Quelle angeben …']];
+    auswahl.replaceChildren(...optionen.map(([w, t]) => Object.assign(document.createElement('option'), { value: w, textContent: t })));
+    if (vorher && optionen.some(([w]) => w === vorher)) auswahl.value = vorher;
+  };
+  optionenSetzen();
+  let warImDokument = false;
+  const hoerer = () => {
+    if (feld.isConnected) warImDokument = true;
+    // Karte wurde neu gezeichnet und das alte Feld entfernt: abmelden.
+    else if (warImDokument) return void standardHoerer.delete(hoerer);
+    optionenSetzen();
+  };
+  standardHoerer.add(hoerer);
+  standardLaden();
+
   const eigen = nachweisName(foto?.credit);
-  auswahl.value = foto?.noCredit && art === 'verein' && standard ? 'ohne' : eigen ? 'eigen' : 'standard';
+  auswahl.value = foto?.noCredit && art === 'verein' && standardNachweis() ? 'ohne' : eigen ? 'eigen' : 'standard';
   eingabe.value = eigen;
   eingabe.hidden = auswahl.value !== 'eigen';
 

@@ -281,6 +281,29 @@ test('Website-Einstellungen: geänderter Standard-Fotohinweis erscheint in der I
     (f as HTMLIFrameElement).contentDocument!.querySelector('[data-v-nachweis-standard]')?.textContent)).toContain('Erika Muster');
 });
 
+test('Einstellungen: Fotograf steht ganz oben, Beispiel und Fotohinweis-Auswahl folgen dem Namen (Handy)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const s = speicher();
+  (s.website.kontakt as Record<string, unknown>).bild = '/uploads/ensemble-buehne.webp';
+  await apiNachbilden(page, s);
+  await page.goto('/admin/einstellungen/');
+  const feld = page.getByLabel('Name des Standard-Fotografen');
+  await expect(feld).toHaveValue('Hartmut');
+  // Erster Abschnitt des Formulars.
+  await expect(page.locator('#formular .adm-abschnitt').first()).toHaveAttribute('id', 'fotograf');
+  await expect(page.locator('#photoCredit-beispiel')).toHaveText('So steht es unter den Fotos: Foto: Hartmut');
+  const auswahl = page.locator('#formular').getByLabel('Fotohinweis', { exact: true });
+  await expect(auswahl.locator('option[value="standard"]')).toHaveText('Foto: Hartmut (Standard)');
+
+  await feld.fill('Erika Muster');
+  await expect(page.locator('#photoCredit-beispiel')).toHaveText('So steht es unter den Fotos: Foto: Erika Muster');
+  await expect(auswahl.locator('option[value="standard"]')).toHaveText('Foto: Erika Muster (Standard)');
+  await expect(page.locator('html')).toHaveClass(/adm-ungespeichert/);
+
+  await feld.fill('');
+  await expect(page.locator('#photoCredit-beispiel')).toHaveText('Vereinsfotos erscheinen ohne Fotohinweis.');
+});
+
 test('Tablet drehen: Eingaben, Gerätewahl und Vorschau bleiben erhalten', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await beitragOeffnen(page);
