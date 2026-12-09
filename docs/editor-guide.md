@@ -77,8 +77,9 @@ Unter *Darstellung des Datums* lässt sich die Datumsanzeige überschreiben
      Bildbeschreibung und Bildunterschrift einträgst. Fotos im Text lassen sich
      über **↑ ↓** absatzweise verschieben, über **Bearbeiten** ändern und über
      **Entfernen** wieder herausnehmen.
-   - **Entwurf** – solange dieser Schalter an ist, erscheint der Beitrag **nicht**
-     auf der Website. Zum Veröffentlichen ausschalten.
+   - **Entwurf** – ganz oben im Formular. Solange der Haken gesetzt ist (gelb
+     hinterlegt), erscheint der Beitrag **nicht** auf der Website; in der Liste
+     trägt er die Marke **Entwurf**. Zum Veröffentlichen Haken entfernen.
 3. **Speichern.**
 
 > **Text aus Word oder von einer Webseite einfügen** ist erlaubt. Schriftarten,
