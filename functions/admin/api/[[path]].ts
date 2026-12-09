@@ -137,7 +137,9 @@ async function sammlung(
         const datei = await leseDatei(env, d.pfad);
         if (!datei) return null;
         const { daten } = leseMarkdown(datei.inhalt);
-        return { name: d.name.replace(/\.md$/, ''), ...daten };
+        // „datei" ist die Kennung; „name" kann ein Inhaltsfeld sein (Garden: Anzeigename).
+        const kennung = d.name.replace(/\.md$/, '');
+        return { name: kennung, ...daten, datei: kennung };
       }),
     );
     return json({ eintraege: eintraege.filter(Boolean) });
@@ -332,7 +334,9 @@ async function medien(
  */
 async function bildVorschau(env: Env, url: URL): Promise<Response> {
   const pfad = url.searchParams.get('pfad') ?? '';
-  if (!pfadErlaubt(pfad) || !/\.(webp|jpe?g|png|avif)$/i.test(pfad)) {
+  // Existing Astro gallery files can contain spaces, accents and parentheses.
+  // Only serve a single image filename in the published media directories.
+  if (!/^(?:src\/assets(?:\/gallery)?|public\/uploads)\/[\p{L}\p{N} _().-]+\.(webp|jpe?g|png|avif)$/iu.test(pfad)) {
     return fehler(400, 'Dieses Bild kann nicht angezeigt werden.');
   }
 

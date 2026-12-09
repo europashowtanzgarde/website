@@ -203,12 +203,20 @@ export class Zwischenspeicher<T> {
 
 let schmutzig = false;
 
+/**
+ * Jede Änderung meldet sich als Ereignis – darauf hören die Live-Vorschau und
+ * die Statusanzeige „Nicht gespeichert" in der Aktionsleiste.
+ */
 export function alsGeaendertMarkieren(): void {
   schmutzig = true;
+  document.documentElement.classList.add('adm-ungespeichert');
+  document.dispatchEvent(new CustomEvent('redaktion:geaendert'));
 }
 
 export function alsGespeichertMarkieren(): void {
   schmutzig = false;
+  document.documentElement.classList.remove('adm-ungespeichert');
+  document.dispatchEvent(new CustomEvent('redaktion:gespeichert'));
 }
 
 export function verlassenWarnen(): void {
@@ -226,6 +234,7 @@ export function istGeaendert(): boolean {
 // --- Bilder ------------------------------------------------------------------
 
 export interface VerkleinertesBild {
+  ratio: number;
   /** Base64 ohne Präfix – so erwartet es die API. */
   inhalt: string;
   dateiname: string;
@@ -274,6 +283,7 @@ export async function bildVerkleinern(datei: File): Promise<VerkleinertesBild> {
 
   const puffer = await klecks.arrayBuffer();
   return {
+    ratio: breite / hoehe,
     inhalt: puffer2base64(puffer),
     dateiname: datei.name,
     bytes: puffer.byteLength,
@@ -290,38 +300,45 @@ function puffer2base64(puffer: ArrayBuffer): string {
   return btoa(roh);
 }
 
+export interface HochgeladenesBild {
+  dateiname: string;
+  referenz: string;
+  ratio: number;
+}
+
 /**
  * Mehrere Bilder NACHEINANDER hochladen.
  *
  * Wer zehn Fotos eines Auftritts auswählt, würde bei paralleler Verarbeitung
  * zehn gleichzeitige Dekodierungen auslösen – das bringt schwächere Geräte an
- * ihre Grenzen.
+ * ihre Grenzen. Schlägt ein Foto fehl, geht es mit den übrigen weiter; die
+ * Fehler werden gesammelt zurückgegeben, damit nichts still verloren geht.
  */
 export async function bilderHochladen(
   dateien: File[],
   ordner: 'uploads' | 'galerie',
   fortschritt: (fertig: number, gesamt: number, name: string) => void,
-): Promise<{ dateiname: string; referenz: string }[]> {
-  const ergebnisse: { dateiname: string; referenz: string }[] = [];
+  proBild?: (bild: HochgeladenesBild) => void,
+): Promise<{ bilder: HochgeladenesBild[]; fehler: { name: string; meldung: string }[] }> {
+  const bilder: HochgeladenesBild[] = [];
+  const fehler: { name: string; meldung: string }[] = [];
   for (const [i, datei] of dateien.entries()) {
     fortschritt(i, dateien.length, datei.name);
-    const klein = await bildVerkleinern(datei);
-    const antwort = await api<{ dateiname: string; referenz: string }>(`medien/${ordner}`, {
-      methode: 'POST',
-      koerper: { dateiname: klein.dateiname, inhalt: klein.inhalt },
-    });
-    ergebnisse.push(antwort);
+    try {
+      const klein = await bildVerkleinern(datei);
+      const antwort = await api<{ dateiname: string; referenz: string }>(`medien/${ordner}`, {
+        methode: 'POST',
+        koerper: { dateiname: klein.dateiname, inhalt: klein.inhalt },
+      });
+      const bild = { ...antwort, ratio: klein.ratio };
+      bilder.push(bild);
+      proBild?.(bild);
+    } catch (e) {
+      fehler.push({ name: datei.name, meldung: (e as Error).message });
+    }
   }
   fortschritt(dateien.length, dateien.length, '');
-  return ergebnisse;
-}
-
-/** Adresse, unter der der Editor ein Bild anzeigen kann. */
-export function vorschauAdresse(referenz: string): string {
-  if (referenz.startsWith('/uploads/')) return referenz;
-  // Galeriebilder liegen unter src/ und werden nicht öffentlich ausgeliefert.
-  const datei = referenz.split('/').pop() ?? '';
-  return `/admin/api/vorschau?pfad=${encodeURIComponent(`src/assets/gallery/${datei}`)}`;
+  return { bilder, fehler };
 }
 
 // --- Kleinkram ---------------------------------------------------------------

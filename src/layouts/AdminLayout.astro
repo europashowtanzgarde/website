@@ -10,6 +10,7 @@
 import '@fontsource-variable/hanken-grotesk';
 import '@fontsource-variable/big-shoulders';
 import '../styles/tokens.css';
+import '../styles/foto.css';
 import '../styles/admin.css';
 
 interface Props {
@@ -28,7 +29,8 @@ const { titel, zurueck } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{titel} · Redaktion</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/admin-icon.png" />
   </head>
   <body class="adm">
     <header class="adm-kopf">
@@ -38,8 +40,8 @@ const { titel, zurueck } = Astro.props;
             <span aria-hidden="true">←</span>
           </a>
         )}
-        <h1 class="adm-kopf__titel">{titel}</h1>
-        <span class="adm-kopf__rechts">Redaktion</span>
+        <h1 class="adm-kopf__titel">{titel === 'Redaktion' ? 'Redaktion · Europa-Show-Tanzgarde' : titel}</h1>
+        {titel !== 'Redaktion' && <span class="adm-kopf__rechts">Redaktion</span>}
       </div>
     </header>
 

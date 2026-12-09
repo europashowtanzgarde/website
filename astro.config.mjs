@@ -2,6 +2,12 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
+import { readFileSync } from 'node:fs';
+import { rehypeFliesstextFotos } from './src/lib/fliesstext-foto.ts';
+
+/** Standard-Fotohinweis aus den Website-Einstellungen (für Fotos im Fließtext). */
+const standardFotohinweis = () =>
+  JSON.parse(readFileSync(new URL('./src/data/site.json', import.meta.url), 'utf8')).photoCredit ?? '';
 
 // WICHTIG: `site` muss die echte Produktions-Domain sein.
 // Sie steuert Canonical-URLs, Open-Graph-Bilder und die sitemap.
@@ -33,22 +39,28 @@ export default defineConfig({
       Diese Sperre greift auch, wenn jemand die Markdown-Datei direkt über
       GitHub bearbeitet – anders als eine Prüfung im Editor.
 
-      Erlaubt ist genau das, was die Formatierleiste erzeugt.
+      Erlaubt ist genau das, was die Formatierleiste erzeugt – dazu Fotos aus
+      /uploads/. Diese wandelt `rehypeFliesstextFotos` NACH dem Filtern in die
+      gemeinsame Fotodarstellung (Ausschnitt + Fotohinweis) um und verwirft
+      Bilder aus anderen Quellen.
     */
     rehypePlugins: [
       [
         rehypeSanitize,
         {
           ...defaultSchema,
-          tagNames: ['p', 'strong', 'em', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'a', 'br', 'blockquote'],
+          tagNames: ['p', 'strong', 'em', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'a', 'br', 'blockquote', 'img'],
           attributes: {
             a: ['href', 'title'],
+            img: ['src', 'alt', 'title'],
           },
           protocols: {
             href: ['http', 'https', 'mailto', 'tel'],
+            src: [],
           },
         },
       ],
+      [rehypeFliesstextFotos, { standard: standardFotohinweis }],
     ],
   },
   integrations: [

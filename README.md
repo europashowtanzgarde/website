@@ -74,7 +74,7 @@ npm run dev
 ```text
 ├─ public/
 │  ├─ uploads/        # Über /admin hochgeladene Bilder
-│  ├─ favicon.svg     # Favicon (Monogramm)
+│  ├─ favicon.png     # Favicon aus dem Vereinslogo (npm run logo)
 │  ├─ apple-touch-icon.png / og-default.png  # aus dem Logo erzeugt
 │  └─ robots.txt
 ├─ functions/

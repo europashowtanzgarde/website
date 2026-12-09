@@ -5,9 +5,13 @@ import EventItem from '../components/EventItem.astro';
 import { getUpcomingEvents, getPastEvents } from '../lib/collections';
 import { isoDate } from '../lib/date';
 import { site } from '../lib/settings';
+import { istVorschau } from '../lib/vorschau';
 
 const upcoming = await getUpcomingEvents();
 const past = await getPastEvents(8);
+// Redaktions-Vorschau: beide Listen immer ausgeben, damit ein bearbeiteter
+// Termin je nach Datum unter „Kommend" oder „Rückblick" erscheinen kann.
+const vorschau = istVorschau(Astro.url);
 const eventsLd = upcoming.map((e) => ({
   '@context': 'https://schema.org',
   '@type': 'Event',
@@ -30,23 +34,22 @@ const eventsLd = upcoming.map((e) => ({
 
   <section class="section section--tight upcoming-events">
     <div class="wrap events-page">
-      {
-        upcoming.length === 0 ? (
-          <p class="empty-state">Aktuell sind keine öffentlichen Termine eingetragen. Folgt uns auf Social Media, um nichts zu verpassen.</p>
-        ) : (
-          <div class="events-page__list">{upcoming.map((event) => <EventItem event={event} showDescription variant="listing" />)}</div>
-        )
-      }
+      {(upcoming.length === 0 || vorschau) && (
+        <p class="empty-state" data-v-leer="kommend" hidden={upcoming.length > 0}>Aktuell sind keine öffentlichen Termine eingetragen. Folgt uns auf Social Media, um nichts zu verpassen.</p>
+      )}
+      {(upcoming.length > 0 || vorschau) && (
+        <div class="events-page__list" data-v-liste="kommend">{upcoming.map((event) => <EventItem event={event} showDescription variant="listing" />)}</div>
+      )}
     </div>
   </section>
 
   {
-    past.length > 0 && (
-      <section class="section section--tight events-past">
+    (past.length > 0 || vorschau) && (
+      <section class="section section--tight events-past" data-v-block="rueckblick" hidden={past.length === 0}>
         <div class="wrap events-page">
           <h2>Rückblick</h2>
           <p class="events-past__intro">Vergangene Auftritte und Veranstaltungen.</p>
-          <div class="events-page__list">{past.map((event) => <EventItem event={event} past variant="listing" />)}</div>
+          <div class="events-page__list" data-v-liste="rueckblick">{past.map((event) => <EventItem event={event} past variant="listing" />)}</div>
         </div>
       </section>
     )

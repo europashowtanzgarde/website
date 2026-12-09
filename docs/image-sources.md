@@ -21,7 +21,7 @@ rechtlich zu beachten ist. **Grundregeln des Projekts:**
 | `src/assets/logo-square.png` | Automatisch erzeugt | Logo auf Bühnenblau, quadratisch | Für Kacheln/Icons. |
 | `public/apple-touch-icon.png` | Automatisch erzeugt | Logo auf Bühnenblau, 180×180 | Startbildschirm-Icon (iOS). |
 | `public/og-default.png` | Automatisch erzeugt | Logo auf Bühnenblau, 1200×630 | Vorschaubild beim Teilen (Social Media). |
-| `public/favicon.svg` | Selbst gestaltet (Code) | Monogramm „E" in Markenfarben mit rotem Diagonal-Akzent | Reines SVG, kein Fremdmaterial. |
+| `public/favicon.png`, `public/admin-icon.png`, `public/apple-touch-icon.png` | Aus dem Original-Vereinslogo erzeugt (`npm run logo`) | Vereinslogo auf weißem Quadrat | Reproduzierbar aus `scripts/prepare-logo.mjs`; ersetzt das frühere Monogramm „E". |
 | Platzhalter (Bühnenlicht-Grafiken) | Selbst gestaltet (CSS/SVG, Komponente `Placeholder.astro`) | Abstrakte Bühnenlicht-Optik mit „Foto folgt" | Kein Bild, nur Grafik – klar als Platzhalter erkennbar. |
 
 Alle abgeleiteten Logo-Dateien lassen sich jederzeit mit `npm run logo` neu

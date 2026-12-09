@@ -11,11 +11,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       <h2 class="adm-abschnitt__titel">Großes Bild ganz oben</h2>
 
       <div class="adm-feld" data-feld="heroImage">
-        <span class="adm-feld__titel">Bild</span>
-        <div id="hero-bild"></div>
-        <p class="adm-fortschritt" id="hero-status" hidden></p>
-        <p class="adm-feld__hinweis">Querformat. Wird über die volle Breite angezeigt und beschnitten.</p>
-        <input type="file" id="hero-wahl" accept="image/*" hidden />
+        <span class="adm-feld__titel" id="hero-titel">Foto</span>
+        <div id="hero-bild" role="group" aria-labelledby="hero-titel"></div>
+        <p class="adm-feld__hinweis">Querformat wirkt am besten. Mit einem Ausschnitt zeigt jedes Gerät genau diesen Bildteil.</p>
       </div>
 
       <div class="adm-feld" data-feld="heroImageAlt">
@@ -26,22 +24,6 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       <div class="adm-feld">
         <label for="f-heroKicker">Kleine Zeile über dem Titel</label>
         <input type="text" id="f-heroKicker" autocomplete="off" />
-      </div>
-    </div>
-
-    <div class="adm-abschnitt">
-      <h2 class="adm-abschnitt__titel">Einleitung</h2>
-      <div class="adm-feld">
-        <label for="f-heroTitle">Titel, erste Zeile</label>
-        <input type="text" id="f-heroTitle" autocomplete="off" />
-      </div>
-      <div class="adm-feld">
-        <label for="f-heroHighlight">Titel, zweite Zeile</label>
-        <input type="text" id="f-heroHighlight" autocomplete="off" />
-      </div>
-      <div class="adm-feld">
-        <label for="f-heroText">Einleitungstext</label>
-        <textarea id="f-heroText" rows="4"></textarea>
       </div>
     </div>
 
@@ -84,10 +66,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </div>
 
       <div class="adm-feld" data-feld="image">
-        <span class="adm-feld__titel">Bild (z. B. ein Flyer)</span>
-        <div id="anlass-bild"></div>
-        <p class="adm-fortschritt" id="anlass-status" hidden></p>
-        <input type="file" id="anlass-wahl" accept="image/*" hidden />
+        <span class="adm-feld__titel" id="anlass-titel">Bild (z. B. ein Flyer)</span>
+        <div id="anlass-bild" role="group" aria-labelledby="anlass-titel"></div>
+        <p class="adm-feld__hinweis">Flyer und Plakate bekommen standardmäßig keinen Fotohinweis.</p>
       </div>
 
       <div class="adm-feld" data-feld="imageAlt">
@@ -115,7 +96,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <span class="adm-feld__titel">Eckdaten</span>
         <div id="fakten"></div>
         <p style="margin-top: var(--space-3)">
-          <button type="button" class="adm-knopf adm-knopf--leise adm-knopf--klein" id="fakt-neu">
+          <button type="button" class="adm-knopf adm-knopf--leise" id="fakt-neu">
             + Eckdatum
           </button>
         </p>
@@ -141,8 +122,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     import {
       api, ApiFehler, meldung, meldungLeeren, feldFehlerZeigen,
       alsGeaendertMarkieren, alsGespeichertMarkieren, speichernKuerzel,
-      bilderHochladen, vorschauAdresse,
     } from '../../scripts/admin-kern';
+    import { einzelbild } from '../../scripts/admin-bildfeld';
+    import { arbeitsplatzEinrichten } from '../../scripts/admin-arbeitsplatz';
+    import type { FotoAngaben } from '../../lib/foto';
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     const meldungen = $('meldungen');
@@ -152,9 +135,29 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     let startseiteSha = '';
     let anlass: Record<string, unknown> = {};
     let anlassSha = '';
-    let heroBild: string | null = null;
-    let anlassBild: string | null = null;
     let fakten: { label: string; value: string }[] = [];
+
+    const heroBild = einzelbild($('hero-bild'), {
+      name: 'Startbild',
+      empfohlen: { wert: 16 / 9, name: 'Breit 16:9' },
+      beiAenderung: alsGeaendertMarkieren,
+    });
+    // Das Bild des Anlass-Blocks liegt bei den Galeriebildern, damit es beim
+    // Bauen optimiert wird. Flyer und Plakate: standardmäßig ohne Fotohinweis.
+    const anlassBild = einzelbild($('anlass-bild'), {
+      name: 'Anlass-Bild',
+      ordner: 'galerie',
+      art: 'dokument',
+      entfernbar: true,
+      beiAenderung: alsGeaendertMarkieren,
+    });
+    const platz = arbeitsplatzEinrichten({
+      ansichten: ['startseite'],
+      entwurf: () => {
+        const { neueStartseite, neuerAnlass } = felderLesen();
+        return { art: 'startseite', daten: { startseite: neueStartseite, anlass: neuerAnlass } };
+      },
+    });
 
     const wert = (id: string) => $<HTMLInputElement>(id).value;
     const setze = (id: string, v: unknown) => { $<HTMLInputElement>(id).value = String(v ?? ''); };
@@ -182,6 +185,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         $('anlass-formular').hidden = false;
         $('leiste').hidden = false;
         alsGespeichertMarkieren();
+        platz.aktualisieren();
       } catch (e) {
         $('lade').hidden = true;
         meldung(meldungen, 'fehler', (e as Error).message);
@@ -190,11 +194,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
     function felderFuellen() {
       setze('f-heroKicker', startseite.heroKicker);
-      setze('f-heroTitle', startseite.heroTitle);
-      setze('f-heroHighlight', startseite.heroHighlight);
-      setze('f-heroText', startseite.heroText);
       setze('f-heroImageAlt', startseite.heroImageAlt);
-      heroBild = (startseite.heroImage as string) || null;
+      heroBild.setzen(startseite.heroImage
+        ? { image: startseite.heroImage as string, foto: startseite.heroFoto as FotoAngaben | undefined }
+        : null);
 
       const notice = (startseite.notice ?? {}) as Record<string, unknown>;
       $<HTMLInputElement>('f-noticeEnabled').checked = Boolean(notice.enabled);
@@ -208,70 +211,11 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       setze('a-text', anlass.text);
       setze('a-imageAlt', anlass.imageAlt);
       setze('a-footnote', anlass.footnote);
-      anlassBild = (anlass.image as string) || null;
+      anlassBild.setzen(anlass.image
+        ? { image: anlass.image as string, foto: anlass.foto as FotoAngaben | undefined }
+        : null);
       fakten = ((anlass.facts ?? []) as { label: string; value: string }[]).map((f) => ({ ...f }));
-
-      bildZeichnen('hero-bild', heroBild, () => bildWaehlen('hero'));
-      bildZeichnen('anlass-bild', anlassBild, () => bildWaehlen('anlass'));
       faktenZeichnen();
-    }
-
-    function bildZeichnen(zielId: string, bild: string | null, waehlen: () => void) {
-      const ziel = $(zielId);
-      ziel.innerHTML = '';
-      const knopf = document.createElement('button');
-      knopf.type = 'button';
-      knopf.className = 'adm-knopf adm-knopf--leise';
-      knopf.textContent = bild ? 'Anderes Bild wählen' : 'Bild wählen';
-      knopf.addEventListener('click', waehlen);
-      if (!bild) { ziel.append(knopf); return; }
-      const reihe = document.createElement('div');
-      reihe.className = 'adm-bild';
-      const img = document.createElement('img');
-      img.className = 'adm-bild__vorschau';
-      img.src = vorschauAdresse(bild);
-      img.alt = '';
-      const felder = document.createElement('div');
-      felder.className = 'adm-bild__felder';
-      felder.append(knopf);
-      reihe.append(img, felder);
-      ziel.append(reihe);
-    }
-
-    function bildWaehlen(welches: 'hero' | 'anlass') {
-      const wahl = $<HTMLInputElement>(welches === 'hero' ? 'hero-wahl' : 'anlass-wahl');
-      wahl.value = '';
-      wahl.click();
-    }
-
-    for (const welches of ['hero', 'anlass'] as const) {
-      $<HTMLInputElement>(`${welches}-wahl`).addEventListener('change', async (e) => {
-        const dateien = [...((e.target as HTMLInputElement).files ?? [])];
-        if (dateien.length === 0) return;
-        const anzeige = $(`${welches}-status`);
-        anzeige.hidden = false;
-        try {
-          // Das Bild des Anlass-Blocks liegt bei den Galeriebildern, damit es
-          // beim Bauen optimiert wird (schärfer und deutlich kleiner).
-          const ordner = welches === 'anlass' ? 'galerie' : 'uploads';
-          const neu = await bilderHochladen(dateien, ordner, (f, g) => {
-            anzeige.textContent = f < g ? 'Bild wird verkleinert und hochgeladen …' : 'Fertig.';
-          });
-          const referenz = neu[0]?.referenz ?? null;
-          if (welches === 'hero') {
-            heroBild = referenz;
-            bildZeichnen('hero-bild', heroBild, () => bildWaehlen('hero'));
-          } else {
-            anlassBild = referenz;
-            bildZeichnen('anlass-bild', anlassBild, () => bildWaehlen('anlass'));
-          }
-          alsGeaendertMarkieren();
-        } catch (err) {
-          meldung(meldungen, 'fehler', (err as Error).message);
-        } finally {
-          setTimeout(() => { anzeige.hidden = true; }, 1500);
-        }
-      });
     }
 
     function faktenZeichnen() {
@@ -279,8 +223,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       ziel.innerHTML = '';
       fakten.forEach((f, i) => {
         const reihe = document.createElement('div');
-        reihe.className = 'adm-bild__reihe';
-        reihe.style.marginTop = 'var(--space-2)';
+        reihe.className = 'adm-fakt';
 
         const bez = document.createElement('input');
         bez.type = 'text';
@@ -314,21 +257,17 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       $<HTMLButtonElement>('fakt-neu').disabled = fakten.length >= 4;
     }
 
-    async function speichern() {
-      meldungLeeren(meldungen);
-      feldFehlerZeigen(undefined, '');
-      const knopf = $<HTMLButtonElement>('speichern');
-      knopf.disabled = true;
-      status.textContent = 'Wird gespeichert …';
-
+    function felderLesen() {
+      const hero = heroBild.lesen();
+      const bild = anlassBild.lesen();
+      // Weitere gespeicherte Felder (z. B. ältere Einleitungstexte) bleiben
+      // über `...startseite` unverändert erhalten.
       const neueStartseite = {
         ...startseite,
         heroKicker: wert('f-heroKicker'),
-        heroTitle: wert('f-heroTitle'),
-        heroHighlight: wert('f-heroHighlight'),
-        heroText: wert('f-heroText'),
-        heroImage: heroBild ?? '',
+        heroImage: hero?.image ?? '',
         heroImageAlt: wert('f-heroImageAlt'),
+        heroFoto: hero?.foto,
         notice: {
           enabled: $<HTMLInputElement>('f-noticeEnabled').checked,
           text: wert('f-noticeText'),
@@ -342,12 +281,22 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         eyebrow: wert('a-eyebrow'),
         title: wert('a-title'),
         text: wert('a-text'),
-        image: anlassBild ?? undefined,
+        image: bild?.image,
         imageAlt: wert('a-imageAlt'),
+        foto: bild?.foto,
         facts: fakten.filter((f) => f.label || f.value),
         footnote: wert('a-footnote'),
       };
+      return { neueStartseite, neuerAnlass };
+    }
 
+    async function speichern() {
+      meldungLeeren(meldungen);
+      feldFehlerZeigen(undefined, '');
+      const knopf = $<HTMLButtonElement>('speichern');
+      knopf.disabled = true;
+      status.textContent = 'Wird gespeichert …';
+      const { neueStartseite, neuerAnlass } = felderLesen();
       try {
         const s = await api<{ sha: string }>('einstellungen/startseite', {
           methode: 'PUT',
@@ -371,7 +320,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       } catch (e) {
         status.textContent = '';
         const f = e as ApiFehler;
-        if (!feldFehlerZeigen(f.feld, f.message)) meldung(meldungen, 'fehler', f.message);
+        if (!feldFehlerZeigen(f.feld, f.message)) {
+          meldung(meldungen, 'fehler', `${f.message} Deine Eingaben sind noch da.`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       } finally {
         knopf.disabled = false;
       }
@@ -384,6 +336,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       alsGeaendertMarkieren();
     });
     $('speichern').addEventListener('click', speichern);
+
     $('formular').addEventListener('input', alsGeaendertMarkieren);
     $('anlass-formular').addEventListener('input', alsGeaendertMarkieren);
     speichernKuerzel(speichern);

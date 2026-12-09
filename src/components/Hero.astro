@@ -1,20 +1,25 @@
 ---
 import { homepage } from '../lib/settings';
+import FotoRahmen from './FotoRahmen.astro';
+import { istVorschau } from '../lib/vorschau';
 
-const { heroKicker, heroImage, heroImageAlt } = homepage;
+const { heroKicker, heroImage, heroImageAlt, heroFoto } = homepage;
+const vorschau = istVorschau(Astro.url);
 ---
 
 <section class="photo-hero" aria-label="Die Europa-Show-Tanzgarde auf der Bühne">
-  <img
-    class="photo-hero__img"
-    src={heroImage}
-    alt={heroImageAlt}
-    fetchpriority="high"
-    decoding="async"
-  />
+  <FotoRahmen foto={heroFoto} nachweis="innen" fuellen vorschau="heroImage">
+    <img
+      class="photo-hero__img"
+      src={heroImage}
+      alt={heroImageAlt}
+      fetchpriority="high"
+      decoding="async"
+    />
+  </FotoRahmen>
 
   <div class="photo-hero__overlay">
-    {heroKicker && <p class="photo-hero__kicker">{heroKicker}</p>}
+    {(heroKicker || vorschau) && <p class="photo-hero__kicker" data-v="heroKicker" hidden={!heroKicker}>{heroKicker}</p>}
     <p class="photo-hero__showtime">It&rsquo;s&nbsp;Showtime</p>
   </div>
 </section>
@@ -26,6 +31,17 @@ const { heroKicker, heroImage, heroImageAlt } = homepage;
     height: clamp(26rem, 80svh, 50rem);
     isolation: isolate;
     overflow: hidden;
+  }
+
+  /* Mit gespeichertem Ausschnitt bestimmt dessen Format die Höhe – so zeigt
+     jedes Gerät dieselben Bildteile. */
+  .photo-hero:has(:global(.foto__rahmen--ausschnitt)) {
+    height: auto;
+  }
+
+  .photo-hero :global(.foto__nachweis) {
+    top: 0.6rem;
+    bottom: auto;
   }
 
   .photo-hero__img {

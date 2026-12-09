@@ -1,5 +1,6 @@
 ---
 import CmsImage from './CmsImage.astro';
+import type { FotoAngaben } from '../lib/foto';
 
 interface CarouselImage {
   image: string;
@@ -9,6 +10,7 @@ interface CarouselImage {
   scale?: number;
   offsetX?: string;
   fit?: 'cover' | 'contain';
+  foto?: FotoAngaben;
 }
 
 interface Props {
@@ -32,6 +34,8 @@ const { images, label = 'Bildergalerie' } = Astro.props;
           scale={item.scale}
           offsetX={item.offsetX}
           fit={item.fit}
+          foto={item.foto}
+          maxHoehe="36rem"
         />
         {item.caption && <figcaption>{item.caption}</figcaption>}
       </figure>
@@ -40,27 +44,23 @@ const { images, label = 'Bildergalerie' } = Astro.props;
 
   <div class="image-carousel__controls">
     <button type="button" data-previous aria-label="Vorheriges Bild">←</button>
-    <span><strong data-current>1</strong> / {images.length}</span>
+    <span><strong data-current>1</strong> / <span data-total>{images.length}</span></span>
     <button type="button" data-next aria-label="Nächstes Bild">→</button>
   </div>
 </div>
 
 <script>
-  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((carousel) => {
-    const slides = Array.from(carousel.querySelectorAll<HTMLElement>('[data-slide]'));
-    const current = carousel.querySelector<HTMLElement>('[data-current]');
-    const previous = carousel.querySelector<HTMLButtonElement>('[data-previous]');
-    const next = carousel.querySelector<HTMLButtonElement>('[data-next]');
-    let active = 0;
-
-    const show = (index: number) => {
-      active = (index + slides.length) % slides.length;
-      slides.forEach((slide, slideIndex) => { slide.hidden = slideIndex !== active; });
-      if (current) current.textContent = String(active + 1);
-    };
-
-    previous?.addEventListener('click', () => show(active - 1));
-    next?.addEventListener('click', () => show(active + 1));
+  document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target.closest('[data-previous], [data-next]') : null;
+    const carousel = target?.closest('[data-carousel]');
+    if (!carousel) return;
+    const slides = [...carousel.querySelectorAll<HTMLElement>('[data-slide]')];
+    if (!slides.length) return;
+    const offset = target?.hasAttribute('data-next') ? 1 : -1;
+    const active = (slides.findIndex(slide => !slide.hidden) + offset + slides.length) % slides.length;
+    slides.forEach((slide, i) => { slide.hidden = i !== active; });
+    const current = carousel.querySelector('[data-current]');
+    if (current) current.textContent = String(active + 1);
   });
 </script>
 
@@ -72,6 +72,10 @@ const { images, label = 'Bildergalerie' } = Astro.props;
 
   .image-carousel__slide[hidden] {
     display: none;
+  }
+
+  .image-carousel__slide {
+    --foto-radius: 0;
   }
 
   .image-carousel__slide :global(img) {

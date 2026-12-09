@@ -39,10 +39,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </div>
 
       <div class="adm-feld" data-feld="image">
-        <span class="adm-feld__titel">Bild</span>
-        <div id="bild"></div>
-        <p class="adm-fortschritt" id="upload-status" hidden></p>
-        <input type="file" id="datei-wahl" accept="image/*" hidden />
+        <span class="adm-feld__titel" id="bild-titel">Foto</span>
+        <div id="bild" role="group" aria-labelledby="bild-titel"></div>
+        <p class="adm-feld__hinweis">Erscheint auf „Sparten“ und in der Übersicht der Startseite – überall mit demselben Ausschnitt.</p>
       </div>
 
       <div class="adm-feld" data-feld="imageAlt">
@@ -74,12 +73,16 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     import {
       api, ApiFehler, meldung, meldungLeeren, feldFehlerZeigen,
       alsGeaendertMarkieren, alsGespeichertMarkieren, istGeaendert,
-      speichernKuerzel, loeschenBestaetigen, bilderHochladen, vorschauAdresse,
+      speichernKuerzel, loeschenBestaetigen,
     } from '../../scripts/admin-kern';
+    import { einzelbild } from '../../scripts/admin-bildfeld';
+    import { arbeitsplatzEinrichten } from '../../scripts/admin-arbeitsplatz';
+    import type { FotoAngaben } from '../../lib/foto';
 
     interface Garde {
       name: string; description: string; ageGroup?: string; trainingTime?: string;
       contact?: string; image?: string; imageAlt?: string; order?: number;
+      foto?: FotoAngaben;
     }
     interface Eintrag extends Garde { name: string }
 
@@ -92,11 +95,20 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     const ansichtFormular = $('ansicht-formular');
     const leiste = $('leiste');
     const status = $('leiste-status');
-    const dateiWahl = $<HTMLInputElement>('datei-wahl');
 
     let dateiName = '';
     let sha = '';
-    let bild: string | null = null;
+    const bild = einzelbild($('bild'), {
+      name: 'Foto',
+      entfernbar: true,
+      empfohlen: { wert: 16 / 9, name: 'Breit 16:9' },
+      beiAenderung: alsGeaendertMarkieren,
+    });
+    const platz = arbeitsplatzEinrichten({
+      ansichten: ['sparten', 'startseite'],
+      aktiv: () => !ansichtFormular.hidden,
+      entwurf: () => ({ art: 'garde', id: dateiName || undefined, daten: felderLesen() }),
+    });
 
     async function listeLaden() {
       const ziel = $('liste');
@@ -116,8 +128,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           haupt.className = 'adm-eintrag__haupt';
           const t = document.createElement('div');
           t.className = 'adm-eintrag__titel';
-          // Der Anzeigename steht im Feld, der Dateiname ist die Kennung.
-          t.textContent = (g as unknown as Record<string, string>).name ?? '';
+          // Anzeigename steht im Feld „name", die Kennung ist der Dateiname („datei").
+          const roh = g as unknown as { name?: string; datei?: string };
+          const kennung = roh.datei ?? roh.name ?? '';
+          t.textContent = roh.name ?? kennung;
           const m = document.createElement('div');
           m.className = 'adm-eintrag__meta';
           m.textContent = [g.ageGroup, g.trainingTime].filter(Boolean).join(' · ') || 'noch keine Angaben';
@@ -125,9 +139,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
           const knopf = document.createElement('button');
           knopf.type = 'button';
-          knopf.className = 'adm-knopf adm-knopf--leise adm-knopf--klein';
+          knopf.className = 'adm-knopf adm-knopf--leise';
           knopf.textContent = 'Bearbeiten';
-          const kennung = (g as unknown as { name: string }).name;
+          knopf.setAttribute('aria-label', `„${t.textContent}“ bearbeiten`);
           knopf.addEventListener('click', () => formularOeffnen(kennung));
           const aktionen = document.createElement('div');
           aktionen.className = 'adm-eintrag__aktionen';
@@ -143,51 +157,6 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       }
     }
 
-    function bildZeichnen() {
-      const ziel = $('bild');
-      ziel.innerHTML = '';
-      const knopf = document.createElement('button');
-      knopf.type = 'button';
-      knopf.className = 'adm-knopf adm-knopf--leise';
-      knopf.textContent = bild ? 'Anderes Bild wählen' : 'Bild wählen';
-      knopf.addEventListener('click', () => { dateiWahl.value = ''; dateiWahl.click(); });
-
-      if (bild) {
-        const reihe = document.createElement('div');
-        reihe.className = 'adm-bild';
-        const img = document.createElement('img');
-        img.className = 'adm-bild__vorschau';
-        img.src = vorschauAdresse(bild);
-        img.alt = '';
-        const felder = document.createElement('div');
-        felder.className = 'adm-bild__felder';
-        felder.append(knopf);
-        reihe.append(img, felder);
-        ziel.append(reihe);
-      } else {
-        ziel.append(knopf);
-      }
-    }
-
-    dateiWahl.addEventListener('change', async () => {
-      const dateien = [...(dateiWahl.files ?? [])];
-      if (dateien.length === 0) return;
-      const anzeige = $('upload-status');
-      anzeige.hidden = false;
-      try {
-        const neu = await bilderHochladen(dateien, 'uploads', (f, g) => {
-          anzeige.textContent = f < g ? 'Bild wird verkleinert und hochgeladen …' : 'Fertig.';
-        });
-        bild = neu[0]?.referenz ?? null;
-        bildZeichnen();
-        alsGeaendertMarkieren();
-      } catch (e) {
-        meldung(meldungen, 'fehler', (e as Error).message);
-      } finally {
-        setTimeout(() => { anzeige.hidden = true; }, 1500);
-      }
-    });
-
     function felderFuellen(g: Partial<Garde>) {
       eingabe('name').value = g.name ?? '';
       textfeld('description').value = g.description ?? '';
@@ -196,19 +165,20 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       eingabe('contact').value = g.contact ?? '';
       eingabe('imageAlt').value = g.imageAlt ?? '';
       eingabe('order').value = String(g.order ?? 99);
-      bild = g.image ?? null;
-      bildZeichnen();
+      bild.setzen(g.image ? { image: g.image, foto: g.foto } : null);
     }
 
     function felderLesen() {
+      const b = bild.lesen();
       return {
         name: eingabe('name').value,
         description: textfeld('description').value,
         ageGroup: eingabe('ageGroup').value || undefined,
         trainingTime: eingabe('trainingTime').value || undefined,
         contact: eingabe('contact').value || undefined,
-        image: bild ?? undefined,
+        image: b?.image,
         imageAlt: eingabe('imageAlt').value || undefined,
+        foto: b?.foto,
         order: Number(eingabe('order').value) || 99,
       };
     }
@@ -234,7 +204,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       ansichtFormular.hidden = false;
       leiste.hidden = false;
       alsGespeichertMarkieren();
-      eingabe('name').focus();
+      platz.aktualisieren();
+      window.scrollTo({ top: 0 });
+      eingabe('name').focus({ preventScroll: true });
     }
 
     function schliessen() {
@@ -242,6 +214,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       leiste.hidden = true;
       ansichtListe.hidden = false;
       alsGespeichertMarkieren();
+      platz.aktualisieren();
       window.scrollTo({ top: 0 });
     }
 
@@ -264,7 +237,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       } catch (e) {
         status.textContent = '';
         const f = e as ApiFehler;
-        if (!feldFehlerZeigen(f.feld, f.message)) meldung(meldungen, 'fehler', f.message);
+        if (!feldFehlerZeigen(f.feld, f.message)) meldung(meldungen, 'fehler', ` Deine Eingaben sind noch da.`);
       } finally {
         knopf.disabled = false;
       }

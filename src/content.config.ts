@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro:schema';
 import { glob } from 'astro/loaders';
+import { fotoSchema } from './lib/foto-schema';
 
 /**
  * Inhalts-Schemas (Astro Content Layer).
@@ -28,6 +29,7 @@ const galleryImage = z.object({
   image: z.string(),
   alt: z.string().default(''),
   caption: z.string().optional(),
+  foto: fotoSchema.optional(),
   ...darstellung,
 });
 
@@ -44,6 +46,7 @@ const posts = defineCollection({
     leadImContent: z.boolean().default(false),
     cover: z.string().optional(),
     coverAlt: z.string().default(''),
+    coverFoto: fotoSchema.optional(),
     /** Darstellung des Titelbildes IM Beitrag. */
     coverFocusY: z.number().min(0).max(100).optional(),
     coverZoom: z.number().min(0.5).max(3).default(1),
@@ -87,6 +90,7 @@ const groups = defineCollection({
     contact: z.string().optional(),
     image: z.string().optional(),
     imageAlt: z.string().default(''),
+    foto: fotoSchema.optional(),
     order: z.number().int().default(99),
   }),
 });
@@ -117,6 +121,7 @@ const gallery = defineCollection({
             alt: z.string().default(''),
             /** Feste 16:9-Darstellung statt des Originalformats. */
             crop169: z.boolean().default(false),
+            foto: fotoSchema.optional(),
           }),
         )
         .default([]),
@@ -143,6 +148,7 @@ const anlass = defineCollection({
       text: z.string().default(''),
       image: image().optional(),
       imageAlt: z.string().default(''),
+      foto: fotoSchema.optional(),
       /** Eckdaten, z. B. Einlass/Beginn/Eintritt. Höchstens vier. */
       facts: z
         .array(z.object({ label: z.string(), value: z.string() }))

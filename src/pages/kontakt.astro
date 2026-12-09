@@ -3,10 +3,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/PageIntro.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site } from '../lib/settings';
+import FotoRahmen from '../components/FotoRahmen.astro';
+import { istVorschau } from '../lib/vorschau';
 
 // Anschrift, Telefonnummern, Einleitung und Bild standen früher fest im
 // Markup – bei einem Vorstandswechsel war dafür eine Code-Änderung nötig.
 const { kontakt } = site;
+// Redaktions-Vorschau: leere Abschnitte versteckt mit ausgeben.
+const vorschau = istVorschau(Astro.url);
 ---
 
 <BaseLayout title="Kontakt" description="So erreichst du die Europa-Show-Tanzgarde aus Wassertrüdingen – per E-Mail oder über unsere Social-Media-Kanäle.">
@@ -15,13 +19,13 @@ const { kontakt } = site;
   <section class="contact-stage" aria-label="Direkter Kontakt">
     <div class="wrap contact-stage__inner">
       <div class="contact-stage__copy">
-        {kontakt.intro.map((absatz) => <p>{absatz}</p>)}
+        <div data-v-absaetze="kontakt.intro">{kontakt.intro.map((absatz) => <p>{absatz}</p>)}</div>
 
         <div class="contact-details">
-          {kontakt.adresse.length > 0 && (
-            <section>
+          {(kontakt.adresse.length > 0 || vorschau) && (
+            <section data-v-zeile="kontakt.adresse" hidden={kontakt.adresse.length === 0}>
               <h2>Adresse</h2>
-              <address>
+              <address data-v-zeilen="kontakt.adresse">
                 {kontakt.adresse.map((zeile, i) => (
                   <Fragment>{i > 0 && <br />}{zeile}</Fragment>
                 ))}
@@ -30,22 +34,22 @@ const { kontakt } = site;
           )}
           <section>
             <h2>E-Mail</h2>
-            <p>{site.email}</p>
+            <p data-v="email">{site.email}</p>
           </section>
-          {kontakt.telefon.length > 0 && (
-            <section>
+          {(kontakt.telefon.length > 0 || vorschau) && (
+            <section data-v-zeile="kontakt.telefon" hidden={kontakt.telefon.length === 0}>
               <h2>Telefon</h2>
-              <p>
+              <p data-v-telefon="kontakt.telefon">
                 {kontakt.telefon.map((eintrag, i) => (
                   <Fragment>{i > 0 && <br />}{eintrag.name}: {eintrag.nummer}</Fragment>
                 ))}
               </p>
             </section>
           )}
-          {site.social.instagram && (
-            <section>
+          {(site.social.instagram || vorschau) && (
+            <section data-v-zeile="social.instagram" hidden={!site.social.instagram}>
               <h2>Instagram</h2>
-              <a class="contact-details__instagram" href={site.social.instagram} target="_blank" rel="noopener">
+              <a class="contact-details__instagram" href={site.social.instagram || undefined} data-v-link="social.instagram" target="_blank" rel="noopener">
                 <span class="contact-details__instagram-label"><SocialIcon platform="instagram" />Profil besuchen</span>
                 <span class="contact-details__instagram-arrow" aria-hidden="true">→</span>
               </a>
@@ -55,24 +59,25 @@ const { kontakt } = site;
 
       </div>
 
-      {kontakt.bild && (
-        <figure class="contact-stage__visual">
-          {/*
-            Ohne feste width/height: Die Maße passten nur zum ursprünglichen
-            Bild. Das Layout hängt ohnehin am 3:4-Rahmen im CSS.
-          */}
-          <img
-            src={kontakt.bild}
-            alt={kontakt.bildAlt}
-            loading="eager"
-            decoding="async"
-          />
+      {(kontakt.bild || vorschau) && (
+        <figure class="contact-stage__visual" data-v-zeile="kontakt.bild" hidden={!kontakt.bild}>
+          <FotoRahmen foto={kontakt.foto} vorschau="kontakt.bild">
+            {/*
+              Ohne feste width/height: Ohne gespeicherten Ausschnitt hängt das
+              Layout am 3:4-Rahmen im CSS, mit Ausschnitt an dessen Format.
+            */}
+            <img
+              src={kontakt.bild || undefined}
+              alt={kontakt.bildAlt}
+              loading="eager"
+              decoding="async"
+            />
+          </FotoRahmen>
         </figure>
       )}
 
     </div>
   </section>
-
 </BaseLayout>
 
 <style>
@@ -172,9 +177,12 @@ const { kontakt } = site;
 
   .contact-stage__visual {
     width: min(100%, 20rem);
-    aspect-ratio: 3 / 4;
     margin: 0;
     justify-self: end;
+  }
+
+  .contact-stage__visual :global(.foto__rahmen:not(.foto__rahmen--ausschnitt)) {
+    aspect-ratio: 3 / 4;
     overflow: hidden;
   }
 

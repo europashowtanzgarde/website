@@ -7,6 +7,20 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
   <div id="lade" class="adm-lade">Wird geladen …</div>
 
   <form class="adm-form" id="formular" hidden novalidate>
+    <div class="adm-abschnitt" id="fotograf">
+      <h2 class="adm-abschnitt__titel">Fotograf (Bildnachweis)</h2>
+      <div class="adm-feld" data-feld="photoCredit">
+        <label for="f-photoCredit">Name des Standard-Fotografen</label>
+        <input type="text" id="f-photoCredit" maxlength="160" autocomplete="name" placeholder="z. B. Hartmut" aria-describedby="photoCredit-beispiel photoCredit-hinweis" />
+        <p class="adm-beispiel" id="photoCredit-beispiel" aria-live="polite"></p>
+        <p class="adm-feld__hinweis" id="photoCredit-hinweis">
+          Steht unter jedem Vereinsfoto und gesammelt im Impressum. Für ein Foto
+          von jemand anderem wählst du direkt am Foto unter „Fotohinweis“ eine
+          andere Quelle. Logos, Flyer und Dokumente erhalten keinen Hinweis.
+          Leer lassen, wenn Vereinsfotos ohne Hinweis erscheinen sollen.
+        </p>
+      </div>
+    </div>
     <div class="adm-abschnitt">
       <h2 class="adm-abschnitt__titel">Verein</h2>
       <div class="adm-feld"><label for="f-name">Vollständiger Name</label><input type="text" id="f-name" /></div>
@@ -15,6 +29,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       <div class="adm-feld"><label for="f-location">Ort</label><input type="text" id="f-location" /></div>
       <div class="adm-feld"><label for="f-footerText">Text in der Fußzeile</label><input type="text" id="f-footerText" /></div>
     </div>
+
 
     <div class="adm-abschnitt">
       <h2 class="adm-abschnitt__titel">Kontaktseite</h2>
@@ -31,7 +46,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <span class="adm-feld__titel">Telefonnummern</span>
         <div id="telefon"></div>
         <p style="margin-top: var(--space-3)">
-          <button type="button" class="adm-knopf adm-knopf--leise adm-knopf--klein" id="tel-neu">
+          <button type="button" class="adm-knopf adm-knopf--leise" id="tel-neu">
             + Nummer
           </button>
         </p>
@@ -44,11 +59,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </div>
 
       <div class="adm-feld" data-feld="kontakt.bild">
-        <span class="adm-feld__titel">Bild auf der Kontaktseite</span>
-        <div id="kontakt-bild"></div>
-        <p class="adm-fortschritt" id="bild-status" hidden></p>
-        <p class="adm-feld__hinweis">Hochformat. Wird auf 3:4 zugeschnitten.</p>
-        <input type="file" id="bild-wahl" accept="image/*" hidden />
+        <span class="adm-feld__titel" id="kontakt-bild-titel">Foto auf der Kontaktseite</span>
+        <div id="kontakt-bild" role="group" aria-labelledby="kontakt-bild-titel"></div>
       </div>
 
       <div class="adm-feld"><label for="f-bildAlt">Bildbeschreibung</label><input type="text" id="f-bildAlt" /></div>
@@ -88,8 +100,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     import {
       api, ApiFehler, meldung, meldungLeeren, feldFehlerZeigen,
       alsGeaendertMarkieren, alsGespeichertMarkieren, speichernKuerzel,
-      bilderHochladen, vorschauAdresse,
     } from '../../scripts/admin-kern';
+    import { einzelbild } from '../../scripts/admin-bildfeld';
+    import { standardNachweisSetzen } from '../../scripts/admin-foto';
+    import { arbeitsplatzEinrichten } from '../../scripts/admin-arbeitsplatz';
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     const meldungen = $('meldungen');
@@ -99,8 +113,18 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
     let daten: Record<string, any> = {};
     let sha = '';
-    let bild: string | null = null;
     let telefon: { name: string; nummer: string }[] = [];
+
+    const bild = einzelbild($('kontakt-bild'), {
+      name: 'Kontaktfoto',
+      entfernbar: true,
+      empfohlen: { wert: 3 / 4, name: 'Hoch 3:4' },
+      beiAenderung: alsGeaendertMarkieren,
+    });
+    const platz = arbeitsplatzEinrichten({
+      ansichten: ['kontakt', 'impressum', 'startseite'],
+      entwurf: () => ({ art: 'einstellungen', daten: felderLesen() }),
+    });
 
     async function laden() {
       try {
@@ -112,6 +136,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         $('formular').hidden = false;
         $('leiste').hidden = false;
         alsGespeichertMarkieren();
+        platz.aktualisieren();
       } catch (e) {
         $('lade').hidden = true;
         meldung(meldungen, 'fehler', (e as Error).message);
@@ -134,10 +159,11 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       $<HTMLTextAreaElement>('f-adresse').value = (k.adresse ?? []).join('\n');
       $<HTMLTextAreaElement>('f-intro').value = (k.intro ?? []).join('\n\n');
       setze('f-bildAlt', k.bildAlt);
-      bild = k.bild || null;
+      bild.setzen(k.bild ? { image: k.bild, foto: k.foto } : null);
+      setze('f-photoCredit', daten.photoCredit ?? 'Hartmut');
+      fotografAnzeigen();
       telefon = (k.telefon ?? []).map((t: { name: string; nummer: string }) => ({ ...t }));
       telefonZeichnen();
-      bildZeichnen();
     }
 
     function telefonZeichnen() {
@@ -145,8 +171,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       ziel.innerHTML = '';
       telefon.forEach((t, idx) => {
         const reihe = document.createElement('div');
-        reihe.className = 'adm-bild__reihe';
-        reihe.style.marginTop = 'var(--space-2)';
+        reihe.className = 'adm-fakt';
 
         const name = document.createElement('input');
         name.type = 'text';
@@ -179,59 +204,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       });
     }
 
-    function bildZeichnen() {
-      const ziel = $('kontakt-bild');
-      ziel.innerHTML = '';
-      const knopf = document.createElement('button');
-      knopf.type = 'button';
-      knopf.className = 'adm-knopf adm-knopf--leise';
-      knopf.textContent = bild ? 'Anderes Bild wählen' : 'Bild wählen';
-      knopf.addEventListener('click', () => {
-        const w = $<HTMLInputElement>('bild-wahl');
-        w.value = '';
-        w.click();
-      });
-      if (!bild) { ziel.append(knopf); return; }
-      const reihe = document.createElement('div');
-      reihe.className = 'adm-bild';
-      const img = document.createElement('img');
-      img.className = 'adm-bild__vorschau';
-      img.src = vorschauAdresse(bild);
-      img.alt = '';
-      const felder = document.createElement('div');
-      felder.className = 'adm-bild__felder';
-      felder.append(knopf);
-      reihe.append(img, felder);
-      ziel.append(reihe);
-    }
-
-    $<HTMLInputElement>('bild-wahl').addEventListener('change', async (e) => {
-      const dateien = [...((e.target as HTMLInputElement).files ?? [])];
-      if (dateien.length === 0) return;
-      const anzeige = $('bild-status');
-      anzeige.hidden = false;
-      try {
-        const neu = await bilderHochladen(dateien, 'uploads', (f, g) => {
-          anzeige.textContent = f < g ? 'Bild wird verkleinert und hochgeladen …' : 'Fertig.';
-        });
-        bild = neu[0]?.referenz ?? null;
-        bildZeichnen();
-        alsGeaendertMarkieren();
-      } catch (err) {
-        meldung(meldungen, 'fehler', (err as Error).message);
-      } finally {
-        setTimeout(() => { anzeige.hidden = true; }, 1500);
-      }
-    });
-
-    async function speichern() {
-      meldungLeeren(meldungen);
-      feldFehlerZeigen(undefined, '');
-      const knopf = $<HTMLButtonElement>('speichern');
-      knopf.disabled = true;
-      status.textContent = 'Wird gespeichert …';
-
-      const neu = {
+    function felderLesen() {
+      const kontaktFoto = bild.lesen();
+      return {
         ...daten,
         name: wert('f-name'),
         shortName: wert('f-shortName'),
@@ -239,12 +214,14 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         email: wert('f-email'),
         location: wert('f-location'),
         footerText: wert('f-footerText'),
+        photoCredit: wert('f-photoCredit'),
         kontakt: {
           intro: $<HTMLTextAreaElement>('f-intro').value.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean),
           adresse: $<HTMLTextAreaElement>('f-adresse').value.split('\n').map((s) => s.trim()).filter(Boolean),
           telefon: telefon.filter((t) => t.name && t.nummer),
-          bild: bild ?? '',
+          bild: kontaktFoto?.image ?? '',
           bildAlt: wert('f-bildAlt'),
+          foto: kontaktFoto?.foto,
         },
         social: {
           facebook: wert('f-facebook'),
@@ -261,6 +238,15 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           register: wert('f-i-register'),
         },
       };
+    }
+
+    async function speichern() {
+      meldungLeeren(meldungen);
+      feldFehlerZeigen(undefined, '');
+      const knopf = $<HTMLButtonElement>('speichern');
+      knopf.disabled = true;
+      status.textContent = 'Wird gespeichert …';
+      const neu = felderLesen();
 
       try {
         const a = await api<{ sha: string }>('einstellungen/website', {
@@ -276,7 +262,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       } catch (e) {
         status.textContent = '';
         const f = e as ApiFehler;
-        if (!feldFehlerZeigen(f.feld, f.message)) meldung(meldungen, 'fehler', f.message);
+        if (!feldFehlerZeigen(f.feld, f.message)) {
+          meldung(meldungen, 'fehler', `${f.message} Deine Eingaben sind noch da.`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       } finally {
         knopf.disabled = false;
       }
@@ -288,7 +277,24 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       alsGeaendertMarkieren();
     });
     $('speichern').addEventListener('click', speichern);
+
     $('formular').addEventListener('input', alsGeaendertMarkieren);
+
+    /** Beispielzeile und Bildkarten (Kontaktfoto) folgen dem Namen beim Tippen. */
+    function fotografAnzeigen() {
+      const name = wert('f-photoCredit').replace(/^Fotos?\s*:?\s+/i, '').trim();
+      const beispiel = $('photoCredit-beispiel');
+      beispiel.replaceChildren();
+      if (name) {
+        const stark = document.createElement('strong');
+        stark.textContent = `Foto: ${name}`;
+        beispiel.append('So steht es unter den Fotos: ', stark);
+      } else {
+        beispiel.textContent = 'Vereinsfotos erscheinen ohne Fotohinweis.';
+      }
+      standardNachweisSetzen(name);
+    }
+    $('f-photoCredit').addEventListener('input', fotografAnzeigen);
     speichernKuerzel(speichern);
 
     laden();

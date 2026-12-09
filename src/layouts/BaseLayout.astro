@@ -3,11 +3,14 @@ import '@fontsource-variable/big-shoulders';
 import '@fontsource-variable/hanken-grotesk';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import '../styles/foto.css';
 import '../styles/motion.css';
 
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../lib/settings';
+import VorschauSkript from '../components/VorschauSkript.astro';
+import { istVorschau } from '../lib/vorschau';
 
 interface Props {
   title?: string;
@@ -27,6 +30,9 @@ const {
 
 const pageTitle = title ? `${title} · ${site.shortName}` : `${site.name} – ${site.claim}`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://example.com').href;
+// Redaktions-Vorschau (/admin/preview/…): nicht indexieren, Entwurfsdaten
+// per Skript übernehmen (siehe scripts/vorschau-seite.ts).
+const redaktionsvorschau = istVorschau(Astro.url);
 const ogImageUrl = new URL(ogImage, Astro.site ?? 'https://example.com').href;
 ---
 
@@ -38,10 +44,10 @@ const ogImageUrl = new URL(ogImage, Astro.site ?? 'https://example.com').href;
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {(noindex || redaktionsvorschau) && <meta name="robots" content="noindex, nofollow" />}
 
     <meta name="theme-color" content="#ffffff" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
@@ -60,12 +66,13 @@ const ogImageUrl = new URL(ogImage, Astro.site ?? 'https://example.com').href;
 
     <slot name="head" />
   </head>
-  <body>
+  <body data-vorschau-nachweis={redaktionsvorschau ? site.photoCredit : undefined}>
     <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
     <Header />
     <main id="inhalt">
       <slot />
     </main>
     <Footer />
+    {redaktionsvorschau && <VorschauSkript />}
   </body>
 </html>

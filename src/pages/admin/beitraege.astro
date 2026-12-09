@@ -12,6 +12,15 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
   <section id="ansicht-formular" hidden>
     <form class="adm-form" id="formular" novalidate>
+      <!-- Status ganz oben: ob der Beitrag öffentlich ist, muss man sofort sehen. -->
+      <div class="adm-feld adm-status-wahl">
+        <label class="adm-schalter">
+          <input type="checkbox" id="f-draft" name="draft" />
+          <span>Entwurf – noch nicht veröffentlichen</span>
+        </label>
+        <p class="adm-feld__hinweis">Entwürfe erscheinen nicht auf der Website. Haken entfernen und speichern, um zu veröffentlichen.</p>
+      </div>
+
       <div class="adm-feld">
         <label for="f-title">Titel</label>
         <input type="text" id="f-title" name="title" required autocomplete="off" />
@@ -26,7 +35,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <label for="f-description">Kurztext für die Übersicht</label>
         <textarea id="f-description" name="description" rows="3" maxlength="220"></textarea>
         <p class="adm-feld__hinweis">
-          Ein bis zwei Sätze. Erscheint in der Beitragsliste und bei Google.
+          Ein bis zwei Sätze. Erscheint in der Beitragsliste und bei Google.{' '}
           <span id="zaehler">0</span> von 220 Zeichen.
         </p>
       </div>
@@ -38,9 +47,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </div>
 
       <div class="adm-feld" data-feld="cover">
-        <span class="adm-feld__titel">Titelbild</span>
-        <div id="titelbild"></div>
-        <p class="adm-feld__hinweis">Querformat sieht in der Übersicht am besten aus.</p>
+        <span class="adm-feld__titel" id="titelbild-titel">Titelbild</span>
+        <div id="titelbild" role="group" aria-labelledby="titelbild-titel"></div>
+        <p class="adm-feld__hinweis">Erscheint im Beitrag, in der Übersicht und auf der Startseite – überall mit demselben Ausschnitt.</p>
       </div>
 
       <div class="adm-feld" data-feld="coverAlt">
@@ -50,30 +59,16 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </div>
 
       <div class="adm-feld" data-feld="gallery">
-        <span class="adm-feld__titel">Weitere Bilder</span>
-        <div id="bilder"></div>
-        <p class="adm-fortschritt" id="upload-status" hidden></p>
-        <p style="margin-top: var(--space-3)">
-          <button type="button" class="adm-knopf adm-knopf--leise" id="bilder-waehlen">
-            Bilder hinzufügen
-          </button>
-        </p>
-        <input type="file" id="datei-wahl" accept="image/*" multiple hidden />
+        <span class="adm-feld__titel" id="bilder-titel">Weitere Bilder (Bildergalerie im Beitrag)</span>
+        <div id="bilder" role="group" aria-labelledby="bilder-titel"></div>
       </div>
-
       <div class="adm-feld">
         <span class="adm-feld__titel">Text</span>
         <div class="adm-editor-huelle">
           <div class="adm-werkzeuge" id="werkzeuge" role="toolbar" aria-label="Textformatierung"></div>
           <div class="adm-editor" id="editor" data-feld="text"></div>
         </div>
-      </div>
-
-      <div class="adm-feld">
-        <label class="adm-schalter">
-          <input type="checkbox" id="f-draft" name="draft" />
-          <span>Entwurf – noch nicht veröffentlichen</span>
-        </label>
+        <p class="adm-feld__hinweis">Mit „+ Foto“ setzt du ein Foto an die Stelle der Schreibmarke – mit Ausschnitt, Bildunterschrift und Fotohinweis.</p>
       </div>
 
       <p>
@@ -96,14 +91,18 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     import {
       api, ApiFehler, meldung, meldungLeeren, feldFehlerZeigen, datumDeutsch, heuteIso,
       Zwischenspeicher, alsGeaendertMarkieren, alsGespeichertMarkieren, istGeaendert,
-      speichernKuerzel, loeschenBestaetigen, bilderHochladen, vorschauAdresse,
+      speichernKuerzel, loeschenBestaetigen,
     } from '../../scripts/admin-kern';
     import { editorAufbauen } from '../../scripts/admin-editor';
+    import { einzelbild, bildliste, type Listenbild } from '../../scripts/admin-bildfeld';
+    import { arbeitsplatzEinrichten } from '../../scripts/admin-arbeitsplatz';
+    import type { FotoAngaben } from '../../lib/foto';
 
-    interface Bild { image: string; alt: string; caption?: string }
+    interface Bild { image: string; alt: string; caption?: string; foto?: FotoAngaben }
     interface Beitrag {
       name: string; title: string; date: string; description: string;
       lead?: string; cover?: string; coverAlt?: string; gallery?: Bild[]; draft?: boolean;
+      coverFoto?: FotoAngaben;
     }
 
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -116,17 +115,33 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     const formular = $<HTMLFormElement>('formular');
     const leiste = $('leiste');
     const status = $('leiste-status');
-    const dateiWahl = $<HTMLInputElement>('datei-wahl');
 
     let aktuellerName = '';
     let aktuelleSha = '';
-    let titelbild: string | null = null;
-    let bilder: Bild[] = [];
+    let basis: Partial<Beitrag> = {};
     const entwurf = new Zwischenspeicher<Record<string, unknown>>('redaktion:beitrag-entwurf');
 
-    const editor = editorAufbauen($('editor'), $('werkzeuge'), () => {
+    const geaendert = () => {
       alsGeaendertMarkieren();
       merken();
+    };
+
+    const editor = editorAufbauen($('editor'), $('werkzeuge'), geaendert);
+    const titelbild = einzelbild($('titelbild'), {
+      name: 'Titelbild',
+      entfernbar: true,
+      empfohlen: { wert: 3 / 2, name: 'Quer 3:2' },
+      beiAenderung: geaendert,
+    });
+    const bilder = bildliste($('bilder'), { unterschrift: true, beiAenderung: geaendert });
+
+    const platz = arbeitsplatzEinrichten({
+      ansichten: ['beitrag', 'aktuelles', 'startseite'],
+      aktiv: () => !ansichtFormular.hidden,
+      entwurf: () => {
+        const { daten, text } = felderLesen();
+        return { art: 'beitrag', id: aktuellerName || undefined, daten, text };
+      },
     });
 
     // --- Liste ---------------------------------------------------------------
@@ -154,15 +169,22 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           const t = document.createElement('div');
           t.className = 'adm-eintrag__titel';
           t.textContent = b.title;
+          if (b.draft) {
+            const marke = document.createElement('span');
+            marke.className = 'adm-marke';
+            marke.textContent = 'Entwurf';
+            t.append(marke);
+          }
           const m = document.createElement('div');
           m.className = 'adm-eintrag__meta';
-          m.textContent = [datumDeutsch(b.date), b.draft ? 'Entwurf' : ''].filter(Boolean).join(' · ');
+          m.textContent = b.draft ? `${datumDeutsch(b.date)} · nicht veröffentlicht` : datumDeutsch(b.date);
           haupt.append(t, m);
 
           const knopf = document.createElement('button');
           knopf.type = 'button';
-          knopf.className = 'adm-knopf adm-knopf--leise adm-knopf--klein';
+          knopf.className = 'adm-knopf adm-knopf--leise';
           knopf.textContent = 'Bearbeiten';
+          knopf.setAttribute('aria-label', `„${b.title}“ bearbeiten`);
           knopf.addEventListener('click', () => formularOeffnen(b.name));
           const aktionen = document.createElement('div');
           aktionen.className = 'adm-eintrag__aktionen';
@@ -179,167 +201,40 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       }
     }
 
-    // --- Bilder --------------------------------------------------------------
-
-    function titelbildZeichnen() {
-      const ziel = $('titelbild');
-      ziel.innerHTML = '';
-      if (!titelbild) {
-        const knopf = document.createElement('button');
-        knopf.type = 'button';
-        knopf.className = 'adm-knopf adm-knopf--leise';
-        knopf.textContent = 'Titelbild wählen';
-        knopf.addEventListener('click', () => dateiWaehlen(true));
-        ziel.append(knopf);
-        return;
-      }
-      const reihe = document.createElement('div');
-      reihe.className = 'adm-bild';
-      const bild = document.createElement('img');
-      bild.className = 'adm-bild__vorschau';
-      bild.src = vorschauAdresse(titelbild);
-      bild.alt = '';
-      const felder = document.createElement('div');
-      felder.className = 'adm-bild__felder';
-      const entfernen = document.createElement('button');
-      entfernen.type = 'button';
-      entfernen.className = 'adm-knopf adm-knopf--leise adm-knopf--klein';
-      entfernen.textContent = 'Anderes Bild wählen';
-      entfernen.addEventListener('click', () => dateiWaehlen(true));
-      felder.append(entfernen);
-      reihe.append(bild, felder);
-      ziel.append(reihe);
-    }
-
-    function bilderZeichnen() {
-      const ziel = $('bilder');
-      ziel.innerHTML = '';
-      bilder.forEach((b, i) => {
-        const reihe = document.createElement('div');
-        reihe.className = 'adm-bild';
-
-        const bild = document.createElement('img');
-        bild.className = 'adm-bild__vorschau';
-        bild.src = vorschauAdresse(b.image);
-        bild.alt = '';
-        bild.loading = 'lazy';
-
-        const felder = document.createElement('div');
-        felder.className = 'adm-bild__felder';
-        const beschriftung = document.createElement('input');
-        beschriftung.type = 'text';
-        beschriftung.value = b.alt ?? '';
-        beschriftung.placeholder = 'Was ist auf dem Bild zu sehen?';
-        beschriftung.setAttribute('aria-label', `Bildbeschreibung für Bild ${i + 1}`);
-        beschriftung.addEventListener('input', () => {
-          bilder[i].alt = beschriftung.value;
-          alsGeaendertMarkieren();
-          merken();
-        });
-
-        const reihe2 = document.createElement('div');
-        reihe2.className = 'adm-bild__reihe';
-        // Sortieren über Schaltflächen statt Ziehen: Auf Touch-Geräten ist
-        // Ziehen über eine lange Liste kaum zu treffen.
-        reihe2.append(
-          sortierKnopf('↑', 'Nach oben', i === 0, () => tauschen(i, i - 1)),
-          sortierKnopf('↓', 'Nach unten', i === bilder.length - 1, () => tauschen(i, i + 1)),
-          sortierKnopf('✕', 'Bild entfernen', false, () => {
-            bilder.splice(i, 1);
-            bilderZeichnen();
-            alsGeaendertMarkieren();
-            merken();
-          }),
-        );
-
-        felder.append(beschriftung, reihe2);
-        reihe.append(bild, felder);
-        ziel.append(reihe);
-      });
-    }
-
-    function sortierKnopf(zeichen: string, titel: string, aus: boolean, tun: () => void) {
-      const k = document.createElement('button');
-      k.type = 'button';
-      k.className = 'adm-icon';
-      k.textContent = zeichen;
-      k.title = titel;
-      k.setAttribute('aria-label', titel);
-      k.disabled = aus;
-      k.addEventListener('click', tun);
-      return k;
-    }
-
-    function tauschen(a: number, b: number) {
-      [bilder[a], bilder[b]] = [bilder[b], bilder[a]];
-      bilderZeichnen();
-      alsGeaendertMarkieren();
-      merken();
-    }
-
-    let alsTitelbild = false;
-    function dateiWaehlen(titel: boolean) {
-      alsTitelbild = titel;
-      dateiWahl.multiple = !titel;
-      dateiWahl.value = '';
-      dateiWahl.click();
-    }
-
-    dateiWahl.addEventListener('change', async () => {
-      const dateien = [...(dateiWahl.files ?? [])];
-      if (dateien.length === 0) return;
-      const anzeige = $('upload-status');
-      anzeige.hidden = false;
-
-      try {
-        const hochgeladen = await bilderHochladen(dateien, 'uploads', (fertig, gesamt, name) => {
-          anzeige.textContent = fertig < gesamt
-            ? `Bild ${fertig + 1} von ${gesamt} wird verkleinert und hochgeladen … (${name})`
-            : 'Fertig.';
-        });
-        if (alsTitelbild) {
-          titelbild = hochgeladen[0]?.referenz ?? null;
-          titelbildZeichnen();
-        } else {
-          bilder.push(...hochgeladen.map((h) => ({ image: h.referenz, alt: '' })));
-          bilderZeichnen();
-        }
-        alsGeaendertMarkieren();
-        merken();
-      } catch (e) {
-        meldung(meldungen, 'fehler', (e as Error).message);
-      } finally {
-        setTimeout(() => { anzeige.hidden = true; }, 1500);
-      }
-    });
-
     // --- Formular ------------------------------------------------------------
 
     function felderFuellen(b: Partial<Beitrag>, text = '') {
+      basis = b;
       eingabe('title').value = b.title ?? '';
       eingabe('date').value = b.date ?? heuteIso();
       textfeld('description').value = b.description ?? '';
       textfeld('lead').value = b.lead ?? '';
       eingabe('coverAlt').value = b.coverAlt ?? '';
       eingabe('draft').checked = Boolean(b.draft);
-      titelbild = b.cover ?? null;
-      bilder = (b.gallery ?? []).map((g) => ({ ...g }));
+      titelbild.setzen(b.cover ? { image: b.cover, foto: b.coverFoto } : null);
+      bilder.setzen((b.gallery ?? []) as Listenbild[]);
       editor.setzen(text);
-      titelbildZeichnen();
-      bilderZeichnen();
       zaehlerAktualisieren();
     }
 
     function felderLesen() {
+      const cover = titelbild.lesen();
       return {
         daten: {
+          ...basis,
           title: eingabe('title').value,
           date: eingabe('date').value,
           description: textfeld('description').value,
           lead: textfeld('lead').value || undefined,
-          cover: titelbild ?? undefined,
+          cover: cover?.image,
           coverAlt: eingabe('coverAlt').value || undefined,
-          gallery: bilder,
+          coverFoto: cover?.foto,
+          gallery: bilder.lesen().map((b) => ({
+            image: b.image,
+            alt: b.alt ?? '',
+            ...(b.caption ? { caption: b.caption } : {}),
+            ...(b.foto ? { foto: b.foto } : {}),
+          })),
           draft: eingabe('draft').checked,
         },
         text: editor.lesen(),
@@ -386,7 +281,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       ansichtFormular.hidden = false;
       leiste.hidden = false;
       alsGespeichertMarkieren();
-      eingabe('title').focus();
+      platz.aktualisieren();
+      window.scrollTo({ top: 0 });
+      eingabe('title').focus({ preventScroll: true });
     }
 
     function formularSchliessen() {
@@ -394,6 +291,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       leiste.hidden = true;
       ansichtListe.hidden = false;
       alsGespeichertMarkieren();
+      platz.aktualisieren();
       window.scrollTo({ top: 0 });
     }
 
@@ -420,9 +318,13 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         meldung(meldungen, 'ok', 'Gespeichert. In ein bis drei Minuten ist der Beitrag auf der Website zu sehen.');
         await listeLaden();
       } catch (e) {
+        // Eingaben bleiben stehen; der Fehler erscheint am Feld oder oben.
         status.textContent = '';
         const f = e as ApiFehler;
-        if (!feldFehlerZeigen(f.feld, f.message)) meldung(meldungen, 'fehler', f.message);
+        if (!feldFehlerZeigen(f.feld, f.message)) {
+          meldung(meldungen, 'fehler', `${f.message} Deine Eingaben sind noch da.`);
+          meldungen.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
       } finally {
         knopf.disabled = false;
       }
@@ -440,8 +342,12 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     // --- Verdrahtung ---------------------------------------------------------
 
     $('neu').addEventListener('click', () => formularOeffnen(''));
+    // Schnellaktion von der Redaktions-Startseite: direkt ein neuer Eintrag.
+    if (new URLSearchParams(location.search).has('neu')) {
+      history.replaceState(history.state, '', location.pathname);
+      formularOeffnen('');
+    }
     $('speichern').addEventListener('click', speichern);
-    $('bilder-waehlen').addEventListener('click', () => dateiWaehlen(false));
     $('abbrechen').addEventListener('click', () => {
       if (istGeaendert() && !window.confirm('Änderungen verwerfen?')) return;
       entwurf.verwerfen();
@@ -472,3 +378,4 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     listeLaden();
   </script>
 </AdminLayout>
+

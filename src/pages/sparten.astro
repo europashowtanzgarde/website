@@ -11,7 +11,7 @@ const groups = await getGroups();
   <PageIntro title="Unsere Sparten" flush tightTop compactTitle />
 
   <section class="section section--tight groups-section">
-    <div class="wrap groups-stack">
+    <div class="wrap groups-stack" data-v-liste="garden">
       {groups.map((group) => <GroupCard group={group} variant="detail" />)}
       <div class="interest">
         <h2>Interesse geweckt?</h2>

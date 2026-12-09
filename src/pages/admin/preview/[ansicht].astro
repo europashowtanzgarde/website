@@ -1,0 +1,41 @@
+---
+/**
+ * Redaktions-Vorschau: die öffentlichen Seiten, gebaut aus denselben Layouts,
+ * Komponenten und Styles, unter /admin/preview/<ansicht>/.
+ *
+ * Die Redaktion lädt eine dieser Seiten in einen iframe mit fester Gerätebreite
+ * und schickt ihr den ungespeicherten Formularstand (scripts/vorschau-seite.ts).
+ * Gespeichert oder veröffentlicht wird dabei nichts. Die Seiten liegen unter
+ * /admin und damit hinter demselben Zugangsschutz wie die Redaktion; sie
+ * enthalten ohnehin nur bereits veröffentlichte Inhalte.
+ */
+import Startseite from '../../index.astro';
+import Aktuelles from '../../aktuelles/index.astro';
+import Beitrag from '../../aktuelles/[slug].astro';
+import Termine from '../../termine.astro';
+import Sparten from '../../sparten.astro';
+import Galerie from '../../galerie.astro';
+import Verein from '../../verein.astro';
+import Kontakt from '../../kontakt.astro';
+import Impressum from '../../impressum.astro';
+import { getPublishedPosts } from '../../../lib/collections';
+import { VORSCHAU_ANSICHTEN, type VorschauAnsicht } from '../../../lib/vorschau';
+
+export function getStaticPaths() {
+  return Object.keys(VORSCHAU_ANSICHTEN).map((ansicht) => ({ params: { ansicht } }));
+}
+
+const ansicht = Astro.params.ansicht as VorschauAnsicht;
+// Gerüst für die Beitragsansicht – jeder Inhalt wird durch den Entwurf ersetzt.
+const [geruest] = await getPublishedPosts();
+---
+
+{ansicht === 'startseite' && <Startseite />}
+{ansicht === 'aktuelles' && <Aktuelles />}
+{ansicht === 'beitrag' && geruest && <Beitrag post={geruest} />}
+{ansicht === 'termine' && <Termine />}
+{ansicht === 'sparten' && <Sparten />}
+{ansicht === 'galerie' && <Galerie />}
+{ansicht === 'verein' && <Verein />}
+{ansicht === 'kontakt' && <Kontakt />}
+{ansicht === 'impressum' && <Impressum />}

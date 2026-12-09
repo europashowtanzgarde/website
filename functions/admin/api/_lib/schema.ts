@@ -17,6 +17,8 @@
  * damit der Editor direkt dorthin springen kann.
  */
 
+import { fotoAngabenGueltig } from '../../../../src/lib/foto';
+
 export interface Pruefergebnis {
   ok: boolean;
   meldung?: string;
@@ -26,6 +28,8 @@ export interface Pruefergebnis {
 }
 
 const fehlt = (feld: string, text: string): Pruefergebnis => ({ ok: false, feld, meldung: text });
+const fotoFehler = (wert: unknown, feld: string) => wert !== undefined && !fotoAngabenGueltig(wert)
+  ? fehlt(feld, 'Der Ausschnitt oder Fotohinweis ist ungültig. Bitte öffne die Bildbearbeitung erneut.') : undefined;
 
 // --- Bausteine ---------------------------------------------------------------
 
@@ -76,6 +80,9 @@ function pruefeBilder(roh: unknown, feldName: string, altPflicht: boolean): Prue
     }
 
     const bild: Record<string, unknown> = { image: pfad, alt };
+    const problem = fotoFehler(e.foto, `${feldName}.${i}.foto`);
+    if (problem) return problem;
+    if (e.foto !== undefined) bild.foto = e.foto;
     if (text(e.caption)) bild.caption = text(e.caption);
     if (e.focusY !== undefined && e.focusY !== null && e.focusY !== '') {
       const f = zahl(e.focusY, 50);
@@ -132,6 +139,9 @@ export function pruefeBeitrag(roh: Record<string, unknown>): Pruefergebnis {
   if (text(roh.lead)) daten.lead = text(roh.lead);
   if (bool(roh.leadImContent)) daten.leadImContent = true;
   if (cover) {
+    const problem = fotoFehler(roh.coverFoto, 'coverFoto');
+    if (problem) return problem;
+    if (roh.coverFoto !== undefined) daten.coverFoto = roh.coverFoto;
     daten.cover = cover;
     daten.coverAlt = text(roh.coverAlt);
     if (roh.coverFocusY !== undefined && roh.coverFocusY !== null && roh.coverFocusY !== '') {
@@ -219,6 +229,9 @@ export function pruefeGarde(roh: Record<string, unknown>): Pruefergebnis {
     if (text(roh[feld])) daten[feld] = text(roh[feld]);
   }
   if (bild) {
+    const problem = fotoFehler(roh.foto, 'foto');
+    if (problem) return problem;
+    if (roh.foto !== undefined) daten.foto = roh.foto;
     daten.image = bild;
     daten.imageAlt = text(roh.imageAlt);
   }
@@ -297,6 +310,9 @@ export function pruefeAnlass(roh: Record<string, unknown>): Pruefergebnis {
     if (text(roh[feld])) daten[feld] = text(roh[feld]);
   }
   if (bild) {
+    const problem = fotoFehler(roh.foto, 'foto');
+    if (problem) return problem;
+    if (roh.foto !== undefined) daten.foto = roh.foto;
     daten.image = bild;
     daten.imageAlt = text(roh.imageAlt);
   }
@@ -311,6 +327,10 @@ export function pruefeAnlass(roh: Record<string, unknown>): Pruefergebnis {
  * `src/lib/settings.ts` – fehlt dort eines, bricht der Build.
  */
 export function pruefeWebsiteEinstellungen(roh: Record<string, unknown>): Pruefergebnis {
+  const foto = fotoFehler((roh.kontakt as Record<string, unknown> | undefined)?.foto, 'kontakt.foto');
+  if (foto) return foto;
+  if (roh.photoCredit !== undefined && (typeof roh.photoCredit !== 'string' || roh.photoCredit.length > 160))
+    return fehlt('photoCredit', 'Der Bildnachweis darf höchstens 160 Zeichen haben.');
   for (const feld of ['name', 'shortName', 'claim', 'email', 'location'] as const) {
     if (!text(roh[feld])) return fehlt(feld, 'Dieses Feld darf nicht leer bleiben.');
   }
@@ -329,6 +349,8 @@ export function pruefeWebsiteEinstellungen(roh: Record<string, unknown>): Pruefe
 }
 
 export function pruefeStartseite(roh: Record<string, unknown>): Pruefergebnis {
+  const foto = fotoFehler(roh.heroFoto, 'heroFoto');
+  if (foto) return foto;
   for (const feld of ['heroKicker', 'heroTitle', 'heroHighlight', 'heroText', 'ctaLabel', 'ctaLink'] as const) {
     if (!text(roh[feld])) return fehlt(feld, 'Dieses Feld darf nicht leer bleiben.');
   }

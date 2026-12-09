@@ -60,6 +60,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       alsGeaendertMarkieren, alsGespeichertMarkieren, istGeaendert,
       speichernKuerzel, loeschenBestaetigen,
     } from '../../scripts/admin-kern';
+    import { arbeitsplatzEinrichten } from '../../scripts/admin-arbeitsplatz';
 
     interface Eintrag { name: string; year: string; title: string; text: string; nowrap?: boolean }
 
@@ -75,6 +76,11 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
     let dateiName = '';
     let sha = '';
+    const platz = arbeitsplatzEinrichten({
+      ansichten: ['verein'],
+      aktiv: () => !ansichtFormular.hidden,
+      entwurf: () => ({ art: 'chronik', id: dateiName || undefined, daten: felderLesen() }),
+    });
 
     async function listeLaden() {
       const ziel = $('liste');
@@ -106,8 +112,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
           const knopf = document.createElement('button');
           knopf.type = 'button';
-          knopf.className = 'adm-knopf adm-knopf--leise adm-knopf--klein';
+          knopf.className = 'adm-knopf adm-knopf--leise';
           knopf.textContent = 'Bearbeiten';
+          knopf.setAttribute('aria-label', `„${e.year} – ${e.title}“ bearbeiten`);
           knopf.addEventListener('click', () => formularOeffnen(e.name));
           const aktionen = document.createElement('div');
           aktionen.className = 'adm-eintrag__aktionen';
@@ -160,7 +167,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       ansichtFormular.hidden = false;
       leiste.hidden = false;
       alsGespeichertMarkieren();
-      eingabe('year').focus();
+      platz.aktualisieren();
+      window.scrollTo({ top: 0 });
+      eingabe('year').focus({ preventScroll: true });
     }
 
     function schliessen() {
@@ -168,6 +177,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       leiste.hidden = true;
       ansichtListe.hidden = false;
       alsGespeichertMarkieren();
+      platz.aktualisieren();
       window.scrollTo({ top: 0 });
     }
 

@@ -6,16 +6,21 @@ import PostCard from '../components/PostCard.astro';
 import EventItem from '../components/EventItem.astro';
 import GroupCard from '../components/GroupCard.astro';
 import { Image } from 'astro:assets';
+import FotoRahmen from '../components/FotoRahmen.astro';
 import { getPublishedPosts, getUpcomingEvents, getGroups, getAnlass } from '../lib/collections';
 import { homepage } from '../lib/settings';
+import { istVorschau } from '../lib/vorschau';
 
 const posts = (await getPublishedPosts()).slice(0, 3);
 const events = await getUpcomingEvents(4);
 const groups = await getGroups();
 const { notice } = homepage;
-// Blockt für besondere Anlässe (Jubiläum o. Ä.) – über /admin ein- und
+// Block für besondere Anlässe (Jubiläum o. Ä.) – über /admin ein- und
 // ausschaltbar, statt wie zuvor fest im Markup zu stehen.
 const anlass = await getAnlass();
+// In der Redaktions-Vorschau werden ausgeschaltete Blöcke versteckt mit
+// ausgegeben, damit das Formular sie live befüllen kann.
+const vorschau = istVorschau(Astro.url);
 ---
 
 <BaseLayout>
@@ -23,11 +28,11 @@ const anlass = await getAnlass();
   <Hero />
 
   {
-    notice.enabled && notice.text && (
-      <aside class="notice" aria-label="Aktueller Hinweis">
+    ((notice.enabled && notice.text) || vorschau) && (
+      <aside class="notice" aria-label="Aktueller Hinweis" data-v-block="notice" hidden={!notice.enabled || !notice.text}>
         <div class="wrap notice__inner">
-          <p>{notice.text}</p>
-          {notice.link && notice.linkLabel && <a class="arrow-link" href={notice.link}>{notice.linkLabel}</a>}
+          <p data-v="notice.text">{notice.text}</p>
+          {((notice.link && notice.linkLabel) || vorschau) && <a class="arrow-link" href={notice.link || undefined} data-v="notice.linkLabel" data-v-link="notice.link" hidden={!notice.link || !notice.linkLabel}>{notice.linkLabel}</a>}
         </div>
       </aside>
     )
@@ -50,40 +55,37 @@ const anlass = await getAnlass();
   }
 
   {
-    anlass?.enabled && (
-      <section class="section rule-section home-special">
+    (anlass?.enabled || vorschau) && (
+      <section class="section rule-section home-special" data-v-block="anlass" hidden={!anlass?.enabled}>
         <div class="wrap">
           <article class="home-special__card">
-            {anlass.image && (
-              <div class="home-special__media">
-                <Image
-                  src={anlass.image}
-                  alt={anlass.imageAlt}
-                  widths={[480, 720, 960]}
-                  sizes="(min-width: 860px) 38vw, 100vw"
-                  loading="lazy"
-                />
+            {(anlass?.image || vorschau) && (
+              <div class="home-special__media" data-v-zeile="anlass.image" hidden={!anlass?.image}>
+                <FotoRahmen foto={anlass?.foto} art="dokument" vorschau="anlass.image">
+                  {anlass?.image
+                    ? <Image src={anlass.image} alt={anlass.imageAlt} widths={[480, 720, 960]} sizes="(min-width: 860px) 38vw, 100vw" loading="lazy" />
+                    : <img alt="" />}
+                </FotoRahmen>
               </div>
             )}
             <div class="home-special__copy">
-              {anlass.eyebrow && <p class="home-special__eyebrow">{anlass.eyebrow}</p>}
-              <h2>{anlass.title}</h2>
-              {anlass.text && <p>{anlass.text}</p>}
-              {anlass.facts.length > 0 && (
-                <dl class="home-special__facts">
-                  {anlass.facts.map((fact) => (
+              {(anlass?.eyebrow || vorschau) && <p class="home-special__eyebrow" data-v="anlass.eyebrow" hidden={!anlass?.eyebrow}>{anlass?.eyebrow}</p>}
+              <h2 data-v="anlass.title">{anlass?.title}</h2>
+              {(anlass?.text || vorschau) && <p data-v="anlass.text" hidden={!anlass?.text}>{anlass?.text}</p>}
+              {(anlass?.facts.length || vorschau) && (
+                <dl class="home-special__facts" data-v-fakten="anlass.facts" hidden={!anlass?.facts.length}>
+                  {(anlass?.facts.length ? anlass.facts : [{ label: '', value: '' }]).map((fact) => (
                     <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>
                   ))}
                 </dl>
               )}
-              {anlass.footnote && <p class="home-special__thanks">{anlass.footnote}</p>}
+              {(anlass?.footnote || vorschau) && <p class="home-special__thanks" data-v="anlass.footnote" hidden={!anlass?.footnote}>{anlass?.footnote}</p>}
             </div>
           </article>
         </div>
       </section>
     )
   }
-
   <section class="section rule-section">
     <div class="wrap">
       <SectionHeading title="Unsere Sparten" />
@@ -99,7 +101,7 @@ const anlass = await getAnlass();
       <section class="section rule-section">
         <div class="wrap">
           <SectionHeading title="Aktuelles" />
-          <div class="posts-list">
+          <div class="posts-list" data-v-liste="beitraege">
             {posts.map((post) => <PostCard post={post} />)}
           </div>
           <a class="arrow-link home-more" href="/aktuelles">Alle Beiträge lesen <span aria-hidden="true">→</span></a>

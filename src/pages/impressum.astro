@@ -2,8 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/PageIntro.astro';
 import { site } from '../lib/settings';
+import { getBildnachweise } from '../lib/collections';
+import { nachweisName } from '../lib/foto';
 
 const imp = site.impressum;
+const standard = nachweisName(site.photoCredit);
+// Abweichende Fotohinweise aus allen Inhalten, alphabetisch.
+const weitere = (await getBildnachweise()).filter((name) => name !== standard);
 // Leere Pflichtfelder werden als deutlich sichtbarer Platzhalter dargestellt.
 const missing = !imp.vertretenDurch || !imp.register;
 ---
@@ -27,15 +32,15 @@ const missing = !imp.vertretenDurch || !imp.register;
 
       <h2>Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz)</h2>
       <p>
-        {imp.verein}<br />
-        {imp.strasse}<br />
-        {imp.plzOrt}
+        <span data-v="impressum.verein">{imp.verein}</span><br />
+        <span data-v="impressum.strasse">{imp.strasse}</span><br />
+        <span data-v="impressum.plzOrt">{imp.plzOrt}</span>
       </p>
 
       <h2>Vertreten durch</h2>
       {
         imp.vertretenDurch ? (
-          <p>{imp.vertretenDurch}</p>
+          <p data-v="impressum.vertretenDurch">{imp.vertretenDurch}</p>
         ) : (
           <p class="todo-inline">[Bitte ergänzen: vertretungsberechtigter Vorstand nach § 26 BGB, mit Name und Funktion]</p>
         )
@@ -43,13 +48,13 @@ const missing = !imp.vertretenDurch || !imp.register;
 
       <h2>Kontakt</h2>
       <p>
-        E-Mail: <a href={`mailto:${site.email}`}>{site.email}</a>
+        E-Mail: <a href={`mailto:${site.email}`} data-v="email" data-v-mail="email">{site.email}</a>
       </p>
 
       <h2>Registereintrag</h2>
       {
         imp.register ? (
-          <p>{imp.register}</p>
+          <p data-v="impressum.register">{imp.register}</p>
         ) : (
           <p class="todo-inline">
             [Bitte ergänzen: Eintragung im Vereinsregister, Registergericht und
@@ -85,6 +90,12 @@ const missing = !imp.vertretenDurch || !imp.register;
         jeweilige Anbieter oder Betreiber der Seiten verantwortlich.
       </p>
 
+      <h2>Bildnachweise</h2>
+      <p data-v-nachweis-standard>{standard
+        ? `Fotos, soweit nicht anders angegeben: ${standard}.`
+        : 'Die Bildnachweise stehen direkt beim jeweiligen Foto.'}</p>
+      {weitere.length > 0 && <p>Weitere Fotos: {weitere.join(', ')}.</p>}
+      <p>Der Nachweis steht außerdem unter jedem Foto. Logos, Flyer und historische Dokumente sind davon ausgenommen.</p>
       <h2>Urheberrecht</h2>
       <p>
         Die durch die Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten

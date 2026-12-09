@@ -130,6 +130,11 @@ async function main() {
   await touch.png().toFile(resolve(PUBLIC, 'apple-touch-icon.png'));
   console.log('→ public/apple-touch-icon.png');
 
+  for (const [file, size] of [['favicon.png', 64], ['admin-icon.png', 512]]) {
+    await sharp(logoWide).resize(size, size, { fit: 'contain', background: '#ffffff' })
+      .png().toFile(resolve(PUBLIC, file));
+  }
+
   // 4) Open-Graph-Standardbild (1200×630).
   const og = await onNightBackground(keyedBuffer, 1200, 630, 0.16);
   await og.png().toFile(resolve(PUBLIC, 'og-default.png'));

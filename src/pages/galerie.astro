@@ -3,6 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/PageIntro.astro';
 import { Image } from 'astro:assets';
 import { getGalleryBereiche } from '../lib/collections';
+import FotoRahmen from '../components/FotoRahmen.astro';
+import { ausschnittFormat } from '../lib/foto';
+import { istVorschau } from '../lib/vorschau';
 
 /*
   Die Bereiche und ihre Bilder kommen aus `src/content/gallery/` und sind damit
@@ -15,7 +18,14 @@ import { getGalleryBereiche } from '../lib/collections';
   ihrem Seitenverhältnis (`--image-ratio`), das aus den Maßen der optimierten
   Bilder stammt.
 */
-const sections = await getGalleryBereiche();
+// In der Redaktions-Vorschau erscheinen auch leere Bereiche (versteckt), damit
+// neu hinzugefügte Fotos dort sofort zu sehen sind.
+const vorschau = istVorschau(Astro.url);
+const sections = await getGalleryBereiche({ mitLeeren: vorschau });
+
+/** Bildbreite so wählen, dass auch ein vergrößerter Ausschnitt scharf bleibt. */
+const bildBreite = (breite: number, ausschnittBreite = 1) =>
+  Math.min(breite, 1440, Math.round(720 / ausschnittBreite));
 ---
 
 <BaseLayout title="Galerie" description="Bilder aus Training, Auftritten und dem Vereinsleben der Europa-Show-Tanzgarde.">
@@ -24,23 +34,25 @@ const sections = await getGalleryBereiche();
   <section class="section section--tight gallery-section">
     <div class="wrap gallery-page">
       {sections.map((section) => (
-        <section class="gallery-group" aria-labelledby={`gallery-${section.title.toLowerCase().replace(/[^a-zäöü]+/g, '-')}`}>
+        <section class="gallery-group" aria-labelledby={`gallery-${section.id}`} data-eintrag={section.id} hidden={section.images.length === 0}>
           <header class="gallery-group__head">
-            <h2 id={`gallery-${section.title.toLowerCase().replace(/[^a-zäöü]+/g, '-')}`}>{section.title}</h2>
+            <h2 id={`gallery-${section.id}`}>{section.title}</h2>
           </header>
-          <div class="gallery-grid">
+          <div class="gallery-grid" data-v-liste="images">
             {section.images.map((image) => (
               <figure
-                class:list={['gallery-card', { 'is-youth-crop': image.crop169 }]}
-                style={`--image-ratio: ${image.crop169 ? 16 / 9 : image.image.width / image.image.height}`}
+                class:list={['gallery-card', { 'is-youth-crop': image.crop169 && !image.foto?.crop }]}
+                style={`--image-ratio: ${ausschnittFormat(image.foto) ?? (image.crop169 ? 16 / 9 : image.image.width / image.image.height)}`}
               >
-                <Image
-                  src={image.image}
-                  alt={image.alt}
-                  width={720}
-                  quality={78}
-                  loading="lazy"
-                />
+                <FotoRahmen foto={image.foto} vorschau="image">
+                  <Image
+                    src={image.image}
+                    alt={image.alt}
+                    width={bildBreite(image.image.width, image.foto?.crop?.width)}
+                    quality={78}
+                    loading="lazy"
+                  />
+                </FotoRahmen>
               </figure>
             ))}
           </div>

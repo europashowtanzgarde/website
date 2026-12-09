@@ -1,5 +1,5 @@
 ---
-import { render } from 'astro:content';
+import { render, type CollectionEntry } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CmsImage from '../../components/CmsImage.astro';
@@ -7,28 +7,33 @@ import ImageCarousel from '../../components/ImageCarousel.astro';
 import { getPublishedPosts } from '../../lib/collections';
 import { formatDate, isoDate } from '../../lib/date';
 import { bildProps } from '../../lib/bild';
+import { istVorschau } from '../../lib/vorschau';
 
 export const getStaticPaths = (async () => {
   const posts = await getPublishedPosts();
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }) satisfies GetStaticPaths;
 
+interface Props { post: CollectionEntry<'posts'> }
 const { post } = Astro.props;
+// Die Redaktions-Vorschau nutzt diese Seite als Gerüst und ersetzt alle
+// Inhalte durch den ungespeicherten Stand des Formulars.
+const vorschau = istVorschau(Astro.url);
 const {
   title, date, dateLabel, hideDate, description, lead, leadImContent,
-  cover, coverAlt, coverFocusY, coverZoom, coverOffsetX, coverFit, gallery,
+  cover, coverAlt, coverFocusY, coverZoom, coverOffsetX, coverFit, coverFoto, gallery,
 } = post.data;
 
 // Titelbild und Beitragsbilder mit ihrem jeweils redaktionell gepflegten
-// Bildausschnitt (früher pro Dateiname fest im Code hinterlegt).
+// Bildausschnitt. Ein gespeicherter Ausschnitt (`foto`) hat Vorrang.
 const coverDarstellung = bildProps({
   focusY: coverFocusY, zoom: coverZoom, offsetX: coverOffsetX, fit: coverFit,
 });
 const carouselImages = cover && gallery.length > 0
   ? [
-      { image: cover, alt: coverAlt, ...coverDarstellung },
-      ...gallery.map(({ image, alt, caption, focusY, zoom, offsetX, fit }) => ({
-        image, alt, caption, ...bildProps({ focusY, zoom, offsetX, fit }),
+      { image: cover, alt: coverAlt, foto: coverFoto, ...coverDarstellung },
+      ...gallery.map(({ image, alt, caption, focusY, zoom, offsetX, fit, foto }) => ({
+        image, alt, caption, foto, ...bildProps({ focusY, zoom, offsetX, fit }),
       })),
     ]
   : [];
@@ -36,22 +41,22 @@ const { Content } = await render(post);
 ---
 
 <BaseLayout title={title} description={description} ogImage={cover ?? '/og-default.png'} article>
-  <article class:list={['post', `post--${post.id}`, { 'has-lead-im-content': Boolean(lead && leadImContent) }]}>
+  <article class:list={['post', !vorschau && `post--${post.id}`, { 'has-lead-im-content': Boolean(lead && leadImContent) }]}>
     <div class="wrap post__inner">
       <header class="post__head">
         <div class="post__title-block">
-          {!hideDate && <time datetime={isoDate(date)}>{dateLabel ?? formatDate(date)}</time>}
-          <h1>{title}</h1>
+          {(!hideDate || vorschau) && <time datetime={isoDate(date)} data-v="datum" hidden={hideDate}>{dateLabel ?? formatDate(date)}</time>}
+          <h1 data-v="title">{title}</h1>
         </div>
       </header>
 
-      {lead && !leadImContent && <p class="post__lead">{lead}</p>}
+      {((lead && !leadImContent) || vorschau) && <p class="post__lead" data-v="lead" hidden={!lead || leadImContent}>{lead}</p>}
 
-      {cover && (
-        <div class="post__cover">
+      {(cover || vorschau) && (
+        <div class="post__cover" data-v-bilder hidden={!cover}>
           {carouselImages.length > 0
             ? <ImageCarousel images={carouselImages} label={`Bilder zum Beitrag ${title}`} />
-            : <CmsImage
+            : cover && <CmsImage
                 src={cover}
                 alt={coverAlt}
                 ratio="4 / 3"
@@ -60,23 +65,28 @@ const { Content } = await render(post);
                 scale={coverDarstellung.scale}
                 offsetX={coverDarstellung.offsetX}
                 fit={coverDarstellung.fit}
+                foto={coverFoto}
+                maxHoehe="36rem"
               />}
         </div>
       )}
 
       <div class="post__content">
-        {lead && leadImContent && <p class="post__inline-lead">{lead}</p>}
-        <div class="prose"><Content /></div>
-
+        {((lead && leadImContent) || vorschau) && <p class="post__inline-lead" data-v="leadImContent" hidden={!lead || !leadImContent}>{lead}</p>}
+        <div class="prose" data-v-html="text"><Content /></div>
       </div>
 
       <a class="post__back" href="/aktuelles">
         <span aria-hidden="true">←</span> Alle Beiträge
       </a>
     </div>
+    {vorschau && (
+      <template data-vorlage="karussell">
+        <ImageCarousel images={[{ image: '/favicon.png', alt: '' }]} />
+      </template>
+    )}
   </article>
 </BaseLayout>
-
 <style>
   .post {
     padding-block: clamp(1.25rem, 2.5vw, 2rem) clamp(3rem, 7vw, 6rem);
