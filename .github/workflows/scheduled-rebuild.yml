@@ -23,6 +23,15 @@ jobs:
   trigger:
     runs-on: ubuntu-latest
     steps:
+      # `secrets` ist in `if:` nicht erlaubt – GitHub verwirft sonst die ganze
+      # Datei und meldet bei jedem Push einen fehlgeschlagenen Lauf. Deshalb
+      # wird das Secret als Umgebungsvariable übergeben und im Skript geprüft.
       - name: Cloudflare Pages Deploy Hook auslösen
-        if: ${{ secrets.CF_DEPLOY_HOOK != '' }}
-        run: curl -fsS -X POST "${{ secrets.CF_DEPLOY_HOOK }}"
+        env:
+          CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$CF_DEPLOY_HOOK" ]; then
+            echo "::notice::Secret CF_DEPLOY_HOOK ist nicht gesetzt – Rebuild übersprungen."
+            exit 0
+          fi
+          curl -fsS -X POST "$CF_DEPLOY_HOOK"
