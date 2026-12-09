@@ -14,7 +14,11 @@ async function beitragOeffnen(page: Page, s: Speicher = speicher()) {
 /** Vorschau sichtbar machen: auf breiten Fenstern ist sie schon da. */
 async function vorschauZeigen(page: Page) {
   const bereich = page.locator('#vorschau');
-  if (!(await bereich.isVisible())) await page.locator('#vorschau-knopf').click();
+  const knopf = page.locator('#vorschau-knopf');
+  // Erst abwarten, bis das Formular fertig aufgebaut ist: entweder steht die
+  // Vorschau schon daneben (breit) oder der Knopf „Vorschau" ist da (schmal).
+  await expect(page.locator('#vorschau:visible, #vorschau-knopf:visible').first()).toBeVisible();
+  if (!(await bereich.isVisible())) await knopf.click();
   await expect(bereich).toBeVisible();
   await expect(bereich.locator('.adm-vorschau__zustand')).toHaveText('Aktuell');
   return bereich;
