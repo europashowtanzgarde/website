@@ -4,35 +4,76 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 /**
  * Einstieg in den Redaktionsbereich.
  *
- * Bewusst nur große Kacheln statt einer Menüleiste: Auf dem Handy ist das der
- * am einfachsten zu treffende Einstieg, auf dem Rechner bleibt es übersichtlich.
+ * Oben die drei häufigsten Aufgaben als direkte Schnellaktionen, darunter alle
+ * Bereiche als große Kacheln: auf dem Handy eine Spalte mit Daumen-tauglichen
+ * Flächen, auf dem Rechner ein übersichtliches Raster. Jede Kachel ist
+ * vollständig anklickbar; Symbol, Titel und Beschreibung stehen untereinander.
  */
-const bereiche = [
-  { pfad: '/admin/termine', titel: 'Termine', text: 'Auftritte und Veranstaltungen anlegen, ändern oder löschen.' },
-  { pfad: '/admin/beitraege', titel: 'Beiträge', text: 'Neuigkeiten für die Seite „Aktuelles" schreiben.' },
-  { pfad: '/admin/galerie', titel: 'Galerie', text: 'Fotos zu den vier Bereichen hinzufügen und sortieren.' },
-  { pfad: '/admin/garden', titel: 'Garden', text: 'Trainingszeiten, Ansprechpartner und Bilder der Garden.' },
-  { pfad: '/admin/startseite', titel: 'Startseite', text: 'Großes Bild, Hinweisbanner und der Block für besondere Anlässe.' },
-  { pfad: '/admin/verein', titel: 'Chronik', text: 'Die Vereinsgeschichte auf der Seite „Verein".' },
-  { pfad: '/admin/einstellungen', titel: 'Einstellungen', text: 'Kontaktdaten, Social Media und Impressum.' },
+type Symbol = 'kalender' | 'text' | 'fotos' | 'gruppe' | 'haus' | 'chronik' | 'zahnrad';
+
+const schnell: { pfad: string; titel: string; symbol: Symbol }[] = [
+  { pfad: '/admin/termine?neu', titel: 'Neuer Termin', symbol: 'kalender' },
+  { pfad: '/admin/beitraege?neu', titel: 'Neuer Beitrag', symbol: 'text' },
+  { pfad: '/admin/galerie', titel: 'Fotos in die Galerie', symbol: 'fotos' },
 ];
+
+const bereiche: { pfad: string; titel: string; text: string; symbol: Symbol }[] = [
+  { pfad: '/admin/termine', titel: 'Termine', text: 'Auftritte und Veranstaltungen anlegen, ändern oder löschen.', symbol: 'kalender' },
+  { pfad: '/admin/beitraege', titel: 'Beiträge', text: 'Neuigkeiten für die Seite „Aktuelles" schreiben.', symbol: 'text' },
+  { pfad: '/admin/galerie', titel: 'Galerie', text: 'Fotos der vier Bereiche hinzufügen, zuschneiden und sortieren.', symbol: 'fotos' },
+  { pfad: '/admin/garden', titel: 'Garden', text: 'Trainingszeiten, Ansprechpartner und Bilder der Garden.', symbol: 'gruppe' },
+  { pfad: '/admin/startseite', titel: 'Startseite', text: 'Großes Bild, Hinweisband und Block für besondere Anlässe.', symbol: 'haus' },
+  { pfad: '/admin/verein', titel: 'Chronik', text: 'Die Vereinsgeschichte auf der Seite „Verein".', symbol: 'chronik' },
+  { pfad: '/admin/einstellungen', titel: 'Einstellungen', text: 'Kontaktdaten, Bildnachweise, Social Media und Impressum.', symbol: 'zahnrad' },
+];
+
+/** Einfache Strich-Symbole (24 × 24), damit jede Kachel auf einen Blick erkennbar ist. */
+const pfade: Record<Symbol, string> = {
+  kalender: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  text: '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/>',
+  fotos: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-4.5-4.5-8 8"/>',
+  gruppe: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.7c2.7-.4 5 1.4 5 4.8"/>',
+  haus: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>',
+  chronik: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  zahnrad: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+};
+const svg = (s: Symbol) =>
+  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfade[s]}</svg>`;
 ---
 
 <AdminLayout titel="Redaktion">
-  <div id="status"></div>
+  <header class="adm-start">
+    <h2 class="adm-start__titel">Was möchtest du bearbeiten?</h2>
+    <a class="adm-knopf adm-knopf--leise adm-start__website" href="/" target="_blank" rel="noopener">Website ansehen <span aria-hidden="true">↗</span></a>
+  </header>
 
-  <nav class="adm-kacheln" aria-label="Bereiche">
-    {bereiche.map((b) => (
-      <a class="adm-kachel" href={b.pfad}>
-        <span class="adm-kachel__titel">{b.titel}</span>
-        <span class="adm-kachel__text">{b.text}</span>
+  <div id="status" class="adm-start__status"></div>
+
+  <nav class="adm-schnell" aria-label="Schnellaktionen">
+    {schnell.map((s) => (
+      <a class="adm-schnell__eintrag" href={s.pfad}>
+        <span class="adm-schnell__symbol" set:html={svg(s.symbol)} />
+        <span>{s.titel}</span>
       </a>
     ))}
   </nav>
 
-  <p class="adm-feld__hinweis" style="margin-top: var(--space-6)">
-    Änderungen sind nach dem Speichern in etwa ein bis drei Minuten auf der
-    Website sichtbar. <a href="/" target="_blank" rel="noopener">Website ansehen</a>
+  <h2 class="adm-start__zwischen">Alle Bereiche</h2>
+  <nav class="adm-kacheln" aria-label="Bereiche">
+    {bereiche.map((b) => (
+      <a class="adm-kachel" href={b.pfad}>
+        <span class="adm-kachel__symbol" set:html={svg(b.symbol)} />
+        <span class="adm-kachel__inhalt">
+          <span class="adm-kachel__titel">{b.titel}</span>
+          <span class="adm-kachel__text">{b.text}</span>
+        </span>
+        <span class="adm-kachel__pfeil" aria-hidden="true">→</span>
+      </a>
+    ))}
+  </nav>
+
+  <p class="adm-feld__hinweis adm-start__fuss">
+    Gespeicherte Änderungen sind nach etwa ein bis drei Minuten auf der Website sichtbar.
   </p>
 
   <script>

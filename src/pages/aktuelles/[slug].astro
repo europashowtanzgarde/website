@@ -121,9 +121,7 @@ const { Content } = await render(post);
     margin-top: var(--space-2);
     font-size: var(--step-4);
     color: var(--blue-700);
-    /* Lange Wörter („Altstadtgenussmarkt") liefen auf dem Handy über den Rand. */
-    hyphens: auto;
-    overflow-wrap: break-word;
+    overflow-wrap: normal;
   }
 
   .post__cover {

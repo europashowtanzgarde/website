@@ -26,9 +26,10 @@ bequemer am Rechner.
 > nicht freigeschaltet. Melde dich bei der Person, die die Website technisch
 > betreut.
 
-Du siehst dann eine Übersicht mit Kacheln: **Termine, Beiträge, Galerie,
-Garden, Startseite, Chronik, Einstellungen**. Ganz oben steht, wann zuletzt
-etwas geändert wurde.
+Du siehst dann oben die Schnellaktionen **Neuer Termin**, **Neuer Beitrag** und
+**Fotos in die Galerie** und darunter alle Bereiche: **Termine, Beiträge,
+Galerie, Garden, Startseite, Chronik, Einstellungen**. Darüber steht, wann
+zuletzt etwas geändert wurde.
 
 ---
 
@@ -99,9 +100,12 @@ weitermachen möchtest.
    einzelnes Foto, werden die übrigen trotzdem eingefügt; das fehlgeschlagene
    steht in einer Meldung direkt darüber.
 3. Zu jedem Foto kurz beschreiben, was darauf zu sehen ist.
-4. Reihenfolge: **⤒** ganz nach oben, **↑** eins nach oben, **↓** eins nach
-   unten, **✕** entfernen (direkt danach lässt sich das mit **Rückgängig**
-   zurückholen). Die Nummer oben links im Foto zeigt die Position.
+4. Reihenfolge: das Foto am **Griff ⠿** (oben links im Foto, mit der Position)
+   mit dem Finger oder der Maus an die gewünschte Stelle ziehen. Beim Ziehen
+   wird die Liste kompakt, damit alle Fotos auf den Bildschirm passen; am Rand
+   scrollt sie mit. Am Rechner geht es auch mit den Pfeiltasten auf dem Griff.
+   **✕** entfernt ein Foto (direkt danach lässt sich das mit **Rückgängig**
+   zurückholen).
 5. **Speichern.**
 
 Die vier Bereiche sind fest vorgegeben und lassen sich nicht löschen.

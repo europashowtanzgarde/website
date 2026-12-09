@@ -366,6 +366,11 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     // --- Verdrahtung ---------------------------------------------------------
 
     $('neu').addEventListener('click', () => formularOeffnen(''));
+    // Schnellaktion von der Redaktions-Startseite: direkt ein neuer Eintrag.
+    if (new URLSearchParams(location.search).has('neu')) {
+      history.replaceState(history.state, '', location.pathname);
+      formularOeffnen('');
+    }
     knopfSpeichern.addEventListener('click', speichern);
     knopfLoeschen.addEventListener('click', loeschen);
     $('abbrechen').addEventListener('click', () => {

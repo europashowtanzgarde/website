@@ -186,13 +186,27 @@ test('Galerie: Mehrfach-Upload oben in Auswahlreihenfolge, sortieren, speichern,
   // Ohne Sortierung: neue Fotos oben, in Auswahlreihenfolge.
   expect(await reihenfolge()).toEqual(['a-erstes.webp', 'c-drittes.webp', 'alt-1.webp', 'alt-2.webp']);
 
-  // Wieder öffnen, dann sortieren: erstes nach unten, letztes ganz nach oben.
+  // Wieder öffnen, dann sortieren: erstes per Tastatur am Griff nach unten,
+  // letztes mit dem Finger am Griff ganz nach oben ziehen.
   await page.getByRole('button', { name: 'Kindergarde öffnen' }).click();
   const karten = page.locator('#bilder .adm-bildkarte');
   await expect(karten).toHaveCount(4);
-  await karten.nth(0).getByRole('button', { name: 'Nach unten' }).click();
-  await expect(karten.nth(1).getByRole('button', { name: 'Nach unten' })).toBeFocused();
-  await karten.nth(3).getByRole('button', { name: 'Ganz nach oben' }).click();
+  await karten.nth(0).getByRole('button', { name: /verschieben/ }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(karten.nth(1).getByRole('button', { name: /verschieben/ })).toBeFocused();
+
+  const griff = karten.nth(3).getByRole('button', { name: /verschieben/ });
+  await griff.scrollIntoViewIfNeeded();
+  const g = (await griff.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  // Beim Ziehen klappt die Liste zu kompakten Zeilen zusammen.
+  await expect(page.locator('#bilder .adm-bildliste__liste')).toHaveClass(/ist-sortieren/);
+  const erste = (await page.locator('#bilder .adm-bildkarte:not(.ist-gezogen)').first().boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, erste.y + 4, { steps: 8 });
+  await expect(page.locator('#bilder .adm-bildliste__liste > :first-child')).toHaveClass(/adm-bildkarte__platzhalter/);
+  await page.mouse.up();
+  await expect(page.locator('#bilder .adm-bildliste__liste')).not.toHaveClass(/ist-sortieren/);
   await expect(page.locator('#bilder [aria-live]')).toContainText('Position 1 von 4');
   expect(await reihenfolge()).toEqual(['alt-2.webp', 'c-drittes.webp', 'a-erstes.webp', 'alt-1.webp']);
 
@@ -325,3 +339,30 @@ test('Zuschnitt frei: Seite ziehen, Tippen setzt den Rahmen, Ganzes Foto setzt z
   await dialog.getByRole('button', { name: 'Übernehmen' }).click();
   await expect(page.locator('#titelbild .adm-bildkarte__zusammenfassung')).toContainText('Ganzes Foto');
 });
+for (const breite of [320, 390, 768, 1440]) {
+  test(`Redaktions-Startseite ${breite}px: Kacheln lesbar, Schnellaktion „Neuer Termin" öffnet das Formular`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 900 });
+    await apiNachbilden(page, speicher());
+    await page.goto('/admin/');
+    const kacheln = page.locator('.adm-kachel');
+    await expect(kacheln).toHaveCount(7);
+    // Titel und Beschreibung stehen untereinander, nichts überlappt oder läuft hinaus.
+    const kollisionen = await kacheln.evaluateAll((alle) => alle.flatMap((k) => {
+      const t = k.querySelector('.adm-kachel__titel')!.getBoundingClientRect();
+      const x = k.querySelector('.adm-kachel__text')!.getBoundingClientRect();
+      const r = k.getBoundingClientRect();
+      const fehler: string[] = [];
+      if (x.top < t.bottom - 1) fehler.push(`${k.textContent?.trim().slice(0, 12)}: Text neben Titel`);
+      if (x.right > r.right + 1 || t.right > r.right + 1) fehler.push(`${k.textContent?.trim().slice(0, 12)}: läuft hinaus`);
+      if (r.height < 47.5) fehler.push('zu klein');
+      return fehler;
+    }));
+    expect(kollisionen).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(breite);
+
+    await page.getByRole('link', { name: 'Neuer Termin' }).click();
+    await expect(page).toHaveURL(/\/admin\/termine\/?$/);
+    await expect(page.locator('#f-title')).toBeVisible();
+    await expect(page.locator('#f-title')).toHaveValue('');
+  });
+}

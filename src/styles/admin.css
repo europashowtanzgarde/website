@@ -94,42 +94,162 @@
 
 /* --- Startseite: Kacheln ------------------------------------------------- */
 
+.adm-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.adm-start__titel {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.1;
+  color: var(--blue-700);
+}
+
+.adm-start__status:empty {
+  display: none;
+}
+
+.adm-start__status {
+  margin-bottom: var(--space-4);
+}
+
+.adm-start__zwischen {
+  margin: var(--space-6) 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.adm-start__fuss {
+  margin-top: var(--space-6);
+}
+
+/* Schnellaktionen: die drei häufigsten Aufgaben, kräftig und groß. */
+.adm-schnell {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.adm-schnell__eintrag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--blue-700);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.adm-schnell__eintrag:hover {
+  background: var(--blue-600);
+}
+
+.adm-schnell__eintrag:focus-visible {
+  outline: 3px solid var(--blue-300);
+  outline-offset: 2px;
+}
+
+.adm-schnell__symbol {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+/* Bereiche: Symbol, Titel und Text untereinander, die ganze Kachel ist der Link. */
 .adm-kacheln {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  gap: var(--space-3);
 }
 
 .adm-kachel {
-  display: block;
-  min-height: 6.5rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 5.5rem;
   padding: var(--space-4);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-m);
   background: #fff;
   color: inherit;
   text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.adm-kachel:hover,
-.adm-kachel:focus-visible {
+.adm-kachel:hover {
   border-color: var(--blue-500);
-  box-shadow: 0 0 0 2px var(--blue-200);
+  box-shadow: 0 6px 18px rgb(20 24 58 / 0.08);
+}
+
+.adm-kachel:focus-visible {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
+.adm-kachel__symbol {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--surface-soft-blue);
+  color: var(--blue-700);
+}
+
+.adm-kachel__inhalt {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
 .adm-kachel__titel {
+  display: block;
   font-family: var(--font-display);
   font-size: var(--step-1);
   font-weight: 750;
+  line-height: 1.1;
   color: var(--blue-700);
 }
 
 .adm-kachel__text {
-  margin-top: var(--space-2);
+  display: block;
   font-size: var(--step--1);
+  line-height: 1.45;
   color: var(--text-muted);
 }
 
+.adm-kachel__pfeil {
+  font-size: 1.25rem;
+  color: var(--blue-500);
+  transition: transform 0.15s;
+}
+
+.adm-kachel:hover .adm-kachel__pfeil {
+  transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-kachel__pfeil { transition: none; }
+}
 /* --- Listen -------------------------------------------------------------- */
 
 .adm-liste {
@@ -901,18 +1021,105 @@ html.adm-mit-vorschau .adm-leiste {
   position: relative;
 }
 
-.adm-bildkarte__nr {
+/* Griff zum Sortieren: auf dem Vorschaubild, 48 px hoch, mit Position. */
+.adm-bildkarte__griff {
   position: absolute;
   top: 0.35rem;
   left: 0.35rem;
-  min-width: 1.75rem;
-  padding: 0.1rem 0.45rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 0.8rem 0 0.6rem;
+  border: 0;
   border-radius: 999px;
-  background: rgb(9 12 29 / 0.72);
+  background: rgb(9 12 29 / 0.78);
   color: #fff;
-  font-size: var(--step--1);
+  font: inherit;
   font-weight: 700;
-  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.adm-bildkarte__griff-zeichen {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.adm-bildkarte__griff:focus-visible {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
+html.adm-am-ziehen,
+html.adm-am-ziehen * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.adm-bildkarte__kurz {
+  display: none;
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Beim Ziehen: kompakte Zeilen, damit viele Fotos auf den Bildschirm passen. */
+.adm-bildliste__liste.ist-sortieren {
+  gap: var(--space-2);
+}
+
+.adm-bildliste__liste.ist-sortieren .adm-bildkarte {
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  padding: 0.4rem;
+}
+
+.adm-bildliste__liste.ist-sortieren .adm-bildkarte__info > :not(.adm-bildkarte__kurz) {
+  display: none;
+}
+
+.adm-bildliste__liste.ist-sortieren .adm-bildkarte__kurz {
+  display: block;
+}
+
+.adm-bildliste__liste.ist-sortieren .adm-bildkarte__bild {
+  --foto-max-hoehe: 3.6rem;
+}
+
+.adm-bildliste__liste.ist-sortieren .adm-bildkarte__bild.ist-ganz img {
+  max-height: 3.6rem;
+  object-fit: cover;
+}
+
+.adm-bildliste__liste.ist-sortieren .adm-bildkarte__griff {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.adm-bildkarte.ist-gezogen {
+  position: fixed;
+  z-index: 70;
+  margin: 0;
+  box-shadow: 0 14px 36px rgb(9 12 29 / 0.28);
+  outline: 2px solid var(--blue-500);
+}
+
+.adm-bildkarte__platzhalter {
+  border: 2px dashed var(--blue-500);
+  border-radius: var(--radius-m);
+  background: var(--surface-soft-blue);
+  list-style: none;
 }
 
 .adm-bildkarte__bild,
@@ -953,12 +1160,6 @@ html.adm-mit-vorschau .adm-leiste {
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-3);
-}
-
-.adm-bildkarte__sortieren {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 .adm-rueckgaengig {

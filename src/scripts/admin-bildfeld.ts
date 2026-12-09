@@ -5,9 +5,9 @@
  *  - `bildliste`:  mehrere Fotos mit Reihenfolge (Galerie, weitere Bilder)
  *
  * Beide zeigen das Foto so beschnitten, wie es auf der Website erscheint, und
- * bieten dieselben Aktionen. Sortiert wird über sichtbare Knöpfe statt Ziehen:
- * Ziehen über lange Listen ist mit dem Finger kaum zu treffen und mit der
- * Tastatur gar nicht möglich (WCAG 2.5.7).
+ * bieten dieselben Aktionen. Sortiert wird per Ziehen am Griff ⠿ (Finger
+ * oder Maus); beim Ziehen klappt die Liste zu kompakten Zeilen zusammen.
+ * Tastatur: Pfeiltasten, Pos1 und Ende auf dem Griff.
  */
 import { bilderHochladen, type HochgeladenesBild } from './admin-kern';
 import { ausschnittBearbeiten, fotoZusammenfassung, ganzesFoto, nachweisFeld, type Format } from './admin-foto';
@@ -274,7 +274,7 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
 
   const kopf = el('div', 'adm-bildliste__kopf');
   const hinzu = knopf(o.hinzufuegenText ?? '+ Fotos hinzufügen', 'adm-knopf');
-  const hinweis = el('p', 'adm-feld__hinweis', 'Neue Fotos kommen an den Anfang – in der Reihenfolge, in der du sie auswählst.');
+  const hinweis = el('p', 'adm-feld__hinweis', 'Neue Fotos kommen an den Anfang – in der Reihenfolge, in der du sie auswählst. Zum Sortieren ein Foto am Griff ⠿ ziehen.');
   kopf.append(hinzu, hinweis);
   const fortschritt = el('p', 'adm-fortschritt');
   fortschritt.hidden = true;
@@ -334,12 +334,122 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
     zeichnen();
     o.beiAenderung();
     ansage.textContent = `Foto jetzt an Position ${nach + 1} von ${liste.length}.`;
-    // Fokus folgt dem Foto; ist der Knopf dort deaktiviert, auf einen Nachbarn.
-    const eintrag = ol.children[nach] as HTMLElement | undefined;
-    const ziel = eintrag?.querySelector<HTMLButtonElement>(`[data-aktion="${aktion}"]:not(:disabled)`)
-      ?? eintrag?.querySelector<HTMLButtonElement>('[data-aktion]:not(:disabled)');
-    ziel?.focus();
+    // Fokus folgt dem Foto.
+    (ol.children[nach] as HTMLElement | undefined)?.querySelector<HTMLButtonElement>(`[data-aktion="${aktion}"]`)?.focus();
   }
+
+  // --- Sortieren per Ziehen am Griff --------------------------------------------
+  // Beim Ziehen klappt die Liste zu kompakten Zeilen zusammen, damit auch lange
+  // Listen auf dem Handy auf den Bildschirm passen. Am oberen und unteren Rand
+  // scrollt die Seite mit. Tastatur: Pfeiltasten, Pos1 und Ende auf dem Griff.
+  type Ziehen = {
+    li: HTMLElement;
+    griff: HTMLElement;
+    von: number;
+    platzhalter: HTMLElement;
+    versatzY: number;
+    y: number;
+    schleife: number;
+  };
+  let zug: Ziehen | null = null;
+
+  const leistenHoehe = () => {
+    const kopfLeiste = document.querySelector<HTMLElement>('.adm-kopf')?.getBoundingClientRect().bottom ?? 0;
+    const fussLeiste = document.querySelector<HTMLElement>('.adm-leiste')?.getBoundingClientRect().top ?? innerHeight;
+    return { oben: Math.max(0, kopfLeiste), unten: Math.min(innerHeight, fussLeiste) };
+  };
+
+  function platzieren() {
+    if (!zug) return;
+    const { li, platzhalter, versatzY, y } = zug;
+    li.style.top = `${y - versatzY}px`;
+    li.style.left = `${ol.getBoundingClientRect().left}px`;
+    const andere = [...ol.children].filter((c) => c !== li && c !== platzhalter) as HTMLElement[];
+    const vor = andere.find((c) => {
+      const r = c.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    if (vor) {
+      if (platzhalter.nextElementSibling !== vor) ol.insertBefore(platzhalter, vor);
+    } else if (ol.lastElementChild !== platzhalter) {
+      ol.append(platzhalter);
+    }
+  }
+
+  function mitscrollen() {
+    if (!zug) return;
+    const { oben, unten } = leistenHoehe();
+    const rand = 72;
+    let tempo = 0;
+    if (zug.y < oben + rand) tempo = -Math.ceil((oben + rand - zug.y) / 6);
+    else if (zug.y > unten - rand) tempo = Math.ceil((zug.y - (unten - rand)) / 6);
+    if (tempo) {
+      scrollBy(0, tempo);
+      platzieren();
+    }
+    zug.schleife = requestAnimationFrame(mitscrollen);
+  }
+
+  function zugBeenden(uebernehmen: boolean) {
+    if (!zug) return;
+    const { li, platzhalter, von, schleife } = zug;
+    cancelAnimationFrame(schleife);
+    const nach = [...ol.children].filter((c) => c !== li).indexOf(platzhalter);
+    zug = null;
+    platzhalter.remove();
+    li.classList.remove('ist-gezogen');
+    li.removeAttribute('style');
+    ol.classList.remove('ist-sortieren');
+    document.documentElement.classList.remove('adm-am-ziehen');
+    if (uebernehmen && nach >= 0 && nach !== von) {
+      verschieben(von, nach, 'griff');
+    } else {
+      zeichnen();
+      (ol.children[von] as HTMLElement | undefined)?.querySelector<HTMLButtonElement>('[data-aktion="griff"]')?.focus({ preventScroll: true });
+    }
+    (ol.children[uebernehmen && nach >= 0 ? nach : von] as HTMLElement | undefined)?.scrollIntoView({ block: 'center' });
+  }
+
+  ol.addEventListener('pointerdown', (e) => {
+    const griff = (e.target as HTMLElement).closest<HTMLElement>('[data-aktion="griff"]');
+    if (!griff || zug || (e.pointerType === 'mouse' && e.button !== 0) || liste.length < 2) return;
+    e.preventDefault();
+    const li = griff.closest('li') as HTMLElement;
+    const von = [...ol.children].indexOf(li);
+    griff.setPointerCapture(e.pointerId);
+    ol.classList.add('ist-sortieren');
+    document.documentElement.classList.add('adm-am-ziehen');
+    const r = li.getBoundingClientRect();
+    const g = griff.getBoundingClientRect();
+    const platzhalter = el('li', 'adm-bildkarte__platzhalter');
+    platzhalter.setAttribute('aria-hidden', 'true');
+    platzhalter.style.height = `${r.height}px`;
+    li.before(platzhalter);
+    li.classList.add('ist-gezogen');
+    li.style.width = `${ol.clientWidth}px`;
+    zug = { li, griff, von, platzhalter, versatzY: g.top + g.height / 2 - r.top, y: e.clientY, schleife: 0 };
+    // Nach dem Zusammenklappen die Liste so scrollen, dass der Platz unter dem Finger liegt.
+    scrollBy(0, platzhalter.getBoundingClientRect().top - (e.clientY - zug.versatzY));
+    platzieren();
+    navigator.vibrate?.(10);
+    zug.schleife = requestAnimationFrame(mitscrollen);
+  });
+  ol.addEventListener('pointermove', (e) => {
+    if (!zug) return;
+    zug.y = e.clientY;
+    platzieren();
+  });
+  ol.addEventListener('pointerup', () => zugBeenden(true));
+  ol.addEventListener('pointercancel', () => zugBeenden(false));
+  ol.addEventListener('keydown', (e) => {
+    const griff = (e.target as HTMLElement).closest<HTMLElement>('[data-aktion="griff"]');
+    if (!griff || zug) return;
+    const i = [...ol.children].indexOf(griff.closest('li')!);
+    const ziele: Record<string, number> = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: liste.length - 1 };
+    if (!(e.key in ziele)) return;
+    e.preventDefault();
+    verschieben(i, ziele[e.key], 'griff');
+  });
 
   function entfernen(i: number) {
     const [weg] = liste.splice(i, 1);
@@ -379,10 +489,16 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
         const kopf = el('div', 'adm-bildkarte__bild-spalte');
         kopf.append(
           bildKnopf(miniatur(bild.image, bild.foto, 'adm-bildkarte__bild'), `Ausschnitt von Foto ${i + 1} bearbeiten`, () => bearbeiten(i)),
-          el('span', 'adm-bildkarte__nr', String(i + 1)),
         );
+        const griff = knopf('', 'adm-bildkarte__griff', `Foto ${i + 1} von ${liste.length} verschieben – ziehen oder Pfeiltasten`);
+        griff.dataset.aktion = 'griff';
+        griff.setAttribute('aria-roledescription', 'Griff zum Sortieren');
+        griff.append(el('span', 'adm-bildkarte__griff-zeichen', '⠿'), el('span', '', String(i + 1)));
+        kopf.append(griff);
 
         const info = el('div', 'adm-bildkarte__info');
+        // Kurzzeile für die zusammengeklappte Liste beim Sortieren.
+        info.append(el('p', 'adm-bildkarte__kurz', bild.alt?.trim() || `Foto ${i + 1}`));
         const altId = `${id}-alt-${i}`;
         const altFeld = el('div', 'adm-feld adm-feld--eng');
         const altLabel = el('label', '', 'Bildbeschreibung');
@@ -432,27 +548,11 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
         ausschnitt.dataset.aktion = 'ausschnitt';
         ausschnitt.addEventListener('click', () => bearbeiten(i));
 
-        const sortieren = el('div', 'adm-bildkarte__sortieren');
-        sortieren.setAttribute('role', 'group');
-        sortieren.setAttribute('aria-label', `Reihenfolge von Foto ${i + 1}`);
-        const ganzOben = knopf('⤒', 'adm-icon', 'Ganz nach oben');
-        ganzOben.dataset.aktion = 'ganz-oben';
-        ganzOben.disabled = i === 0;
-        ganzOben.addEventListener('click', () => verschieben(i, 0, 'ganz-oben'));
-        const hoch = knopf('↑', 'adm-icon', 'Nach oben');
-        hoch.dataset.aktion = 'hoch';
-        hoch.disabled = i === 0;
-        hoch.addEventListener('click', () => verschieben(i, i - 1, 'hoch'));
-        const runter = knopf('↓', 'adm-icon', 'Nach unten');
-        runter.dataset.aktion = 'runter';
-        runter.disabled = i === liste.length - 1;
-        runter.addEventListener('click', () => verschieben(i, i + 1, 'runter'));
         const weg = knopf('✕', 'adm-icon adm-icon--gefahr', `Foto ${i + 1} entfernen`);
         weg.dataset.aktion = 'entfernen';
         weg.addEventListener('click', () => entfernen(i));
-        sortieren.append(ganzOben, hoch, runter, weg);
 
-        aktionen.append(ausschnitt, sortieren);
+        aktionen.append(ausschnitt, weg);
         info.append(aktionen);
         li.append(kopf, info);
         return li;
