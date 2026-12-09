@@ -26,7 +26,10 @@
       }
     ],
     "bild": "/uploads/pauline-und-luisa.png",
-    "bildAlt": "Vorstand - Kontakt"
+    "bildAlt": "Vorstand - Kontakt",
+    "foto": {
+      "noCredit": true
+    }
   },
   "social": {
     "facebook": "https://www.facebook.com/europashowtanzgarde",
