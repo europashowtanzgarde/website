@@ -128,8 +128,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           haupt.className = 'adm-eintrag__haupt';
           const t = document.createElement('div');
           t.className = 'adm-eintrag__titel';
-          // Der Anzeigename steht im Feld, der Dateiname ist die Kennung.
-          t.textContent = (g as unknown as Record<string, string>).name ?? '';
+          // Anzeigename steht im Feld „name", die Kennung ist der Dateiname („datei").
+          const roh = g as unknown as { name?: string; datei?: string };
+          const kennung = roh.datei ?? roh.name ?? '';
+          t.textContent = roh.name ?? kennung;
           const m = document.createElement('div');
           m.className = 'adm-eintrag__meta';
           m.textContent = [g.ageGroup, g.trainingTime].filter(Boolean).join(' · ') || 'noch keine Angaben';
@@ -139,7 +141,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           knopf.type = 'button';
           knopf.className = 'adm-knopf adm-knopf--leise';
           knopf.textContent = 'Bearbeiten';
-          const kennung = (g as unknown as { name: string }).name;
+          knopf.setAttribute('aria-label', `„${t.textContent}“ bearbeiten`);
           knopf.addEventListener('click', () => formularOeffnen(kennung));
           const aktionen = document.createElement('div');
           aktionen.className = 'adm-eintrag__aktionen';

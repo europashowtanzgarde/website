@@ -212,6 +212,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         bearbeiten.type = 'button';
         bearbeiten.className = 'adm-knopf adm-knopf--leise';
         bearbeiten.textContent = 'Bearbeiten';
+        bearbeiten.setAttribute('aria-label', `„${t.title}“ bearbeiten`);
         bearbeiten.addEventListener('click', () => formularOeffnen(t.name));
         aktionen.append(bearbeiten);
 

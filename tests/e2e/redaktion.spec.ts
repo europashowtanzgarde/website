@@ -198,12 +198,14 @@ test('Galerie: Mehrfach-Upload oben in Auswahlreihenfolge, sortieren, speichern,
   const griff = karten.nth(3).getByRole('button', { name: /verschieben/ });
   await griff.scrollIntoViewIfNeeded();
   const g = (await griff.boundingBox())!;
+  const erste = (await karten.first().boundingBox())!;
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
-  // Beim Ziehen klappt die Liste zu kompakten Zeilen zusammen.
+  // Erst Bewegung startet das Ziehen (Antippen blendet ◀ ▶ ein).
+  await page.mouse.move(g.x + g.width / 2 + 10, g.y + g.height / 2 + 10, { steps: 2 });
   await expect(page.locator('#bilder .adm-bildliste__liste')).toHaveClass(/ist-sortieren/);
-  const erste = (await page.locator('#bilder .adm-bildkarte:not(.ist-gezogen)').first().boundingBox())!;
-  await page.mouse.move(g.x + g.width / 2, erste.y + 4, { steps: 8 });
+  // Im Raster an die erste Stelle: oben links auf das erste Foto.
+  await page.mouse.move(erste.x + 12, erste.y + 12, { steps: 8 });
   await expect(page.locator('#bilder .adm-bildliste__liste > :first-child')).toHaveClass(/adm-bildkarte__platzhalter/);
   await page.mouse.up();
   await expect(page.locator('#bilder .adm-bildliste__liste')).not.toHaveClass(/ist-sortieren/);
@@ -266,6 +268,58 @@ test('Fotohinweise: Standard, eigene Quelle und „kein Hinweis" – in Redaktio
   await expect(page.locator('#meldungen')).toContainText('Gespeichert');
   expect((s.gespeichert[0].koerper.daten as { coverFoto: { noCredit?: boolean } }).coverFoto.noCredit).toBe(true);
   await expect(bereich).toBeHidden();
+});
+
+test('Galerie-Raster (Handy): Foto antippen öffnet Details, Griff antippen zeigt ◀ ▶', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const s = speicher();
+  await apiNachbilden(page, s);
+  await page.goto('/admin/galerie/');
+  await page.getByRole('button', { name: 'Kindergarde öffnen' }).click();
+  const karten = page.locator('#bilder .adm-bildkarte');
+  await expect(karten).toHaveCount(2);
+
+  // Zwei Fotos nebeneinander, Details zugeklappt.
+  const [a, b] = [(await karten.nth(0).boundingBox())!, (await karten.nth(1).boundingBox())!];
+  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  await expect(karten.nth(1).getByLabel('Bildbeschreibung')).toBeHidden();
+
+  // Antippen klappt Beschreibung und Fotohinweis direkt am Foto auf.
+  await karten.nth(1).getByRole('button', { name: /^Foto 2 bearbeiten/ }).click();
+  await expect(karten.nth(1)).toHaveClass(/ist-offen/);
+  await karten.nth(1).getByLabel('Bildbeschreibung').fill('Neue Beschreibung');
+  await expect(karten.nth(1).getByLabel('Fotohinweis', { exact: true })).toBeVisible();
+  await karten.nth(1).getByRole('button', { name: 'Foto 2 zuklappen' }).click();
+  await expect(karten.nth(1)).not.toHaveClass(/ist-offen/);
+  await expect(karten.nth(1).locator('.adm-bildkarte__kurz')).toHaveText('Neue Beschreibung');
+
+  // Ohne Ziehen sortieren: Griff antippen, dann ◀.
+  await karten.nth(1).getByRole('button', { name: /verschieben/ }).click();
+  await karten.nth(1).getByRole('button', { name: 'Foto 2 eins nach vorne' }).click();
+  await expect(page.locator('#bilder [aria-live]')).toContainText('Position 1 von 2');
+  await expect(karten.nth(0).getByRole('button', { name: 'Foto 1 eins nach hinten' })).toBeFocused();
+  await page.locator('#speichern').click();
+  await expect(page.locator('#meldungen')).toContainText('Gespeichert');
+  const daten = s.gespeichert.at(-1)!.koerper.daten as { images: { alt: string }[] };
+  expect(daten.images.map((i) => i.alt)).toEqual(['Neue Beschreibung', 'Alt 1']);
+});
+
+test('Listen: ganze Zeile öffnet den Eintrag, Entwurf ist markiert', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const s = speicher();
+  (Object.values(s.beitraege)[0].daten as Record<string, unknown>).draft = true;
+  await apiNachbilden(page, s);
+  await page.goto('/admin/beitraege/');
+  const zeile = page.locator('.adm-eintrag').first();
+  await expect(zeile.locator('.adm-marke')).toHaveText('Entwurf');
+  // Klick links auf den Titel (nicht auf den Pfeil) öffnet das Formular.
+  await zeile.click({ position: { x: 30, y: 20 } });
+  await expect(page.locator('#f-title')).toBeVisible();
+  await expect(page.locator('#f-draft')).toBeChecked();
+  // Status steht ganz oben im Formular.
+  const status = (await page.locator('.adm-status-wahl').boundingBox())!;
+  const titel = (await page.locator('#f-title').boundingBox())!;
+  expect(status.y).toBeLessThan(titel.y);
 });
 
 test('Website-Einstellungen: geänderter Standard-Fotohinweis erscheint in der Impressum-Vorschau', async ({ page }) => {

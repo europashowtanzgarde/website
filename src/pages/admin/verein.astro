@@ -114,6 +114,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           knopf.type = 'button';
           knopf.className = 'adm-knopf adm-knopf--leise';
           knopf.textContent = 'Bearbeiten';
+          knopf.setAttribute('aria-label', `„${e.year} – ${e.title}“ bearbeiten`);
           knopf.addEventListener('click', () => formularOeffnen(e.name));
           const aktionen = document.createElement('div');
           aktionen.className = 'adm-eintrag__aktionen';

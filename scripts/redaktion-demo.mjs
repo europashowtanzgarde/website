@@ -136,7 +136,7 @@ async function api(req, res, url) {
   const s = SAMMLUNGEN[bereich];
   if (s && rest.length === 0) {
     if (!name && methode === 'GET') {
-      return antworten(res, 200, { eintraege: [...s].map(([n, e]) => ({ ...e.daten, name: n })) });
+      return antworten(res, 200, { eintraege: [...s].map(([n, e]) => ({ name: n, ...e.daten, datei: n })) });
     }
     if (name && methode === 'GET') {
       const e = s.get(name);

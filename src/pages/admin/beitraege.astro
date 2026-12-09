@@ -12,6 +12,15 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
   <section id="ansicht-formular" hidden>
     <form class="adm-form" id="formular" novalidate>
+      <!-- Status ganz oben: ob der Beitrag öffentlich ist, muss man sofort sehen. -->
+      <div class="adm-feld adm-status-wahl">
+        <label class="adm-schalter">
+          <input type="checkbox" id="f-draft" name="draft" />
+          <span>Entwurf – noch nicht veröffentlichen</span>
+        </label>
+        <p class="adm-feld__hinweis">Entwürfe erscheinen nicht auf der Website. Haken entfernen und speichern, um zu veröffentlichen.</p>
+      </div>
+
       <div class="adm-feld">
         <label for="f-title">Titel</label>
         <input type="text" id="f-title" name="title" required autocomplete="off" />
@@ -60,13 +69,6 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           <div class="adm-editor" id="editor" data-feld="text"></div>
         </div>
         <p class="adm-feld__hinweis">Mit „+ Foto“ setzt du ein Foto an die Stelle der Schreibmarke – mit Ausschnitt, Bildunterschrift und Fotohinweis.</p>
-      </div>
-
-      <div class="adm-feld">
-        <label class="adm-schalter">
-          <input type="checkbox" id="f-draft" name="draft" />
-          <span>Entwurf – noch nicht veröffentlichen</span>
-        </label>
       </div>
 
       <p>
@@ -167,9 +169,15 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           const t = document.createElement('div');
           t.className = 'adm-eintrag__titel';
           t.textContent = b.title;
+          if (b.draft) {
+            const marke = document.createElement('span');
+            marke.className = 'adm-marke';
+            marke.textContent = 'Entwurf';
+            t.append(marke);
+          }
           const m = document.createElement('div');
           m.className = 'adm-eintrag__meta';
-          m.textContent = [datumDeutsch(b.date), b.draft ? 'Entwurf' : ''].filter(Boolean).join(' · ');
+          m.textContent = b.draft ? `${datumDeutsch(b.date)} · nicht veröffentlicht` : datumDeutsch(b.date);
           haupt.append(t, m);
 
           const knopf = document.createElement('button');

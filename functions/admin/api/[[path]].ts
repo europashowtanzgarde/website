@@ -137,7 +137,9 @@ async function sammlung(
         const datei = await leseDatei(env, d.pfad);
         if (!datei) return null;
         const { daten } = leseMarkdown(datei.inhalt);
-        return { name: d.name.replace(/\.md$/, ''), ...daten };
+        // „datei" ist die Kennung; „name" kann ein Inhaltsfeld sein (Garden: Anzeigename).
+        const kennung = d.name.replace(/\.md$/, '');
+        return { name: kennung, ...daten, datei: kennung };
       }),
     );
     return json({ eintraege: eintraege.filter(Boolean) });

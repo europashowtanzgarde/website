@@ -5,14 +5,13 @@
  *  - `bildliste`:  mehrere Fotos mit Reihenfolge (Galerie, weitere Bilder)
  *
  * Beide zeigen das Foto so beschnitten, wie es auf der Website erscheint, und
- * bieten dieselben Aktionen. Sortiert wird per Ziehen am Griff ⠿ (Finger
- * oder Maus); beim Ziehen klappt die Liste zu kompakten Zeilen zusammen.
- * Tastatur: Pfeiltasten, Pos1 und Ende auf dem Griff.
+ * bieten dieselben Aktionen. Die Liste ist ein Raster aus Vorschaubildern;
+ * Details klappen am angetippten Foto auf (siehe unten).
  */
 import { bilderHochladen, type HochgeladenesBild } from './admin-kern';
-import { ausschnittBearbeiten, fotoZusammenfassung, ganzesFoto, nachweisFeld, type Format } from './admin-foto';
+import { ausschnittBearbeiten, zuschnittText, ganzesFoto, nachweisFeld, standardNachweis, type Format } from './admin-foto';
 import { bildLaden, apiBildAdresse } from '../lib/bildadresse';
-import { fotoVariablen, type FotoAngaben, type NachweisArt } from '../lib/foto';
+import { fotoVariablen, nachweisName, type FotoAngaben, type NachweisArt } from '../lib/foto';
 
 type Ordner = 'uploads' | 'galerie';
 
@@ -181,7 +180,7 @@ export function einzelbild(ziel: HTMLElement, o: EinzelbildOptionen) {
     const bild = bildKnopf(miniatur(wert.image, wert.foto, 'adm-bildkarte__bild'), `Ausschnitt von ${name} bearbeiten`, bearbeiten);
     const info = el('div', 'adm-bildkarte__info');
     info.append(
-      el('p', 'adm-bildkarte__zusammenfassung', `Ausschnitt: ${fotoZusammenfassung(wert.foto)}`),
+      el('p', 'adm-bildkarte__zusammenfassung', zuschnittText(wert.foto)),
       nachweisFeld(wert.foto, o.art ?? 'verein', (n) => {
         if (!wert) return;
         wert = { ...wert, foto: { ...wert.foto, ...n } };
@@ -189,7 +188,7 @@ export function einzelbild(ziel: HTMLElement, o: EinzelbildOptionen) {
       }),
     );
     const aktionen = el('div', 'adm-bildkarte__aktionen');
-    const ausschnitt = knopf('Ausschnitt bearbeiten', 'adm-knopf');
+    const ausschnitt = knopf('Ausschnitt bearbeiten');
     ausschnitt.dataset.aktion = 'ausschnitt';
     ausschnitt.addEventListener('click', bearbeiten);
     const anderes = knopf('Anderes Foto');
@@ -243,6 +242,13 @@ function rueckgaengigAnbieten(ziel: HTMLElement, text: string, tun: () => void) 
 }
 
 // --- Bildliste -----------------------------------------------------------------
+//
+// Raster aus Vorschaubildern statt langer Karten: Auf dem Handy stehen zwei
+// Fotos nebeneinander, auf dem Rechner drei bis vier. Antippen eines Fotos
+// klappt darunter über die ganze Breite Beschreibung, Fotohinweis und Zuschnitt
+// auf – direkt neben dem Foto. Sortieren: am Griff ⠿ ziehen (Finger oder Maus)
+// oder den Griff antippen und mit ◀ ▶ schrittweise verschieben (WCAG 2.5.7);
+// Tastatur: Pfeiltasten, Pos1 und Ende auf dem Griff.
 
 export interface Listenbild {
   image: string;
@@ -267,14 +273,31 @@ export interface BildlisteOptionen {
 
 let listenZaehler = 0;
 
+/** Kurzzeile unter dem Vorschaubild: welcher Fotohinweis erscheint. */
+function hinweisKurz(foto: FotoAngaben | undefined, art: NachweisArt): string {
+  if (foto?.noCredit) return 'ohne Fotohinweis';
+  const eigen = nachweisName(foto?.credit);
+  if (eigen) return `Foto: ${eigen}`;
+  return art === 'verein' && standardNachweis() ? `Foto: ${standardNachweis()}` : 'ohne Fotohinweis';
+}
+
 export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
   const id = `bl-${++listenZaehler}`;
+  const art = o.art ?? 'verein';
   let liste: Listenbild[] = [];
+  /** Index des aufgeklappten Fotos. */
+  let offen: number | null = null;
+  /** Index des Fotos, an dem ◀ ▶ eingeblendet sind. */
+  let pfeileBei: number | null = null;
   ziel.classList.add('adm-bildliste');
 
   const kopf = el('div', 'adm-bildliste__kopf');
   const hinzu = knopf(o.hinzufuegenText ?? '+ Fotos hinzufügen', 'adm-knopf');
-  const hinweis = el('p', 'adm-feld__hinweis', 'Neue Fotos kommen an den Anfang – in der Reihenfolge, in der du sie auswählst. Zum Sortieren ein Foto am Griff ⠿ ziehen.');
+  const hinweis = el(
+    'p',
+    'adm-feld__hinweis',
+    'Neue Fotos kommen an den Anfang. Foto antippen für Beschreibung, Fotohinweis und Zuschnitt. Sortieren: am Griff ⠿ ziehen oder den Griff antippen und mit ◀ ▶ verschieben.',
+  );
   kopf.append(hinzu, hinweis);
   const fortschritt = el('p', 'adm-fortschritt');
   fortschritt.hidden = true;
@@ -291,6 +314,10 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
   hinzu.addEventListener('click', waehlen);
   ablegenErlauben(ziel, hochladen);
 
+  const karte = (i: number) => ol.children[i] as HTMLElement | undefined;
+  const fokus = (i: number, aktion: string) =>
+    karte(i)?.querySelector<HTMLElement>(`[data-aktion="${aktion}"]`)?.focus({ preventScroll: true });
+
   let laeuft = false;
   async function hochladen(dateien: File[]) {
     if (laeuft) return;
@@ -298,6 +325,8 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
     hinzu.disabled = true;
     fehlerZeile.hidden = true;
     fortschritt.hidden = false;
+    offen = null;
+    pfeileBei = null;
     let position = 0;
     const { bilder, fehler } = await bilderHochladen(
       dateien,
@@ -331,27 +360,58 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
     if (nach < 0 || nach >= liste.length || von === nach) return;
     const [bild] = liste.splice(von, 1);
     liste.splice(nach, 0, bild);
+    if (offen !== null) offen = offen === von ? nach : null;
+    if (pfeileBei !== null) pfeileBei = aktion === 'griff' ? null : nach;
     zeichnen();
     o.beiAenderung();
     ansage.textContent = `Foto jetzt an Position ${nach + 1} von ${liste.length}.`;
-    // Fokus folgt dem Foto.
-    (ol.children[nach] as HTMLElement | undefined)?.querySelector<HTMLButtonElement>(`[data-aktion="${aktion}"]`)?.focus();
+    // Fokus folgt dem Foto; am Anfang/Ende ist der eigene Pfeil gesperrt → der andere.
+    const gegen: Record<string, string> = { vor: 'zurueck', zurueck: 'vor' };
+    const ziel = karte(nach)?.querySelector<HTMLButtonElement>(`[data-aktion="${aktion}"]`);
+    fokus(nach, ziel?.disabled && gegen[aktion] ? gegen[aktion] : aktion);
+    karte(nach)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Details eines Fotos auf- oder zuklappen, ohne neu zu zeichnen (Fokus bleibt). */
+  function aufklappen(i: number | null) {
+    offen = i;
+    [...ol.children].forEach((c, n) => {
+      const li = c as HTMLElement;
+      const auf = n === i;
+      li.classList.toggle('ist-offen', auf);
+      li.querySelector<HTMLElement>('.adm-bildkarte__info')!.hidden = !auf;
+      li.querySelector<HTMLElement>('.adm-bildkarte__bildknopf')!.setAttribute('aria-expanded', String(auf));
+    });
+    if (i !== null) {
+      karte(i)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  function pfeileZeigen(i: number | null) {
+    pfeileBei = i;
+    [...ol.children].forEach((c, n) => {
+      const li = c as HTMLElement;
+      li.classList.toggle('zeigt-pfeile', n === i);
+      li.querySelector<HTMLElement>('.adm-bildkarte__pfeile')!.hidden = n !== i;
+      li.querySelector<HTMLElement>('[data-aktion="griff"]')!.setAttribute('aria-expanded', String(n === i));
+    });
   }
 
   // --- Sortieren per Ziehen am Griff --------------------------------------------
-  // Beim Ziehen klappt die Liste zu kompakten Zeilen zusammen, damit auch lange
-  // Listen auf dem Handy auf den Bildschirm passen. Am oberen und unteren Rand
-  // scrollt die Seite mit. Tastatur: Pfeiltasten, Pos1 und Ende auf dem Griff.
+  // Erst ab 6 px Bewegung wird gezogen; ein Antippen blendet ◀ ▶ ein.
   type Ziehen = {
     li: HTMLElement;
-    griff: HTMLElement;
     von: number;
     platzhalter: HTMLElement;
+    versatzX: number;
     versatzY: number;
+    x: number;
     y: number;
     schleife: number;
   };
+  let bereit: { griff: HTMLElement; x: number; y: number } | null = null;
   let zug: Ziehen | null = null;
+  let nachZug = false;
 
   const leistenHoehe = () => {
     const kopfLeiste = document.querySelector<HTMLElement>('.adm-kopf')?.getBoundingClientRect().bottom ?? 0;
@@ -361,13 +421,16 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
 
   function platzieren() {
     if (!zug) return;
-    const { li, platzhalter, versatzY, y } = zug;
+    const { li, platzhalter, versatzX, versatzY, x, y } = zug;
     li.style.top = `${y - versatzY}px`;
-    li.style.left = `${ol.getBoundingClientRect().left}px`;
+    li.style.left = `${x - versatzX}px`;
+    const spalten = getComputedStyle(ol).gridTemplateColumns.split(' ').filter(Boolean).length;
     const andere = [...ol.children].filter((c) => c !== li && c !== platzhalter) as HTMLElement[];
+    // Lesereihenfolge: Zeile für Zeile, in der Zeile von links nach rechts.
     const vor = andere.find((c) => {
       const r = c.getBoundingClientRect();
-      return y < r.top + r.height / 2;
+      if (spalten < 2) return y < r.top + r.height / 2;
+      return y < r.top || (y < r.bottom && x < r.left + r.width / 2);
     });
     if (vor) {
       if (platzhalter.nextElementSibling !== vor) ol.insertBefore(platzhalter, vor);
@@ -390,12 +453,34 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
     zug.schleife = requestAnimationFrame(mitscrollen);
   }
 
+  function zugBeginnen(griff: HTMLElement, x: number, y: number) {
+    aufklappen(null);
+    pfeileZeigen(null);
+    const li = griff.closest('li') as HTMLElement;
+    const von = [...ol.children].indexOf(li);
+    ol.classList.add('ist-sortieren');
+    document.documentElement.classList.add('adm-am-ziehen');
+    const r = li.getBoundingClientRect();
+    const platzhalter = el('li', 'adm-bildkarte__platzhalter');
+    platzhalter.setAttribute('aria-hidden', 'true');
+    platzhalter.style.height = `${r.height}px`;
+    li.before(platzhalter);
+    li.classList.add('ist-gezogen');
+    li.style.width = `${r.width}px`;
+    zug = { li, von, platzhalter, versatzX: x - r.left, versatzY: y - r.top, x, y, schleife: 0 };
+    platzieren();
+    navigator.vibrate?.(10);
+    zug.schleife = requestAnimationFrame(mitscrollen);
+  }
+
   function zugBeenden(uebernehmen: boolean) {
+    bereit = null;
     if (!zug) return;
     const { li, platzhalter, von, schleife } = zug;
     cancelAnimationFrame(schleife);
     const nach = [...ol.children].filter((c) => c !== li).indexOf(platzhalter);
     zug = null;
+    nachZug = true;
     platzhalter.remove();
     li.classList.remove('ist-gezogen');
     li.removeAttribute('style');
@@ -405,39 +490,29 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
       verschieben(von, nach, 'griff');
     } else {
       zeichnen();
-      (ol.children[von] as HTMLElement | undefined)?.querySelector<HTMLButtonElement>('[data-aktion="griff"]')?.focus({ preventScroll: true });
+      fokus(von, 'griff');
     }
-    (ol.children[uebernehmen && nach >= 0 ? nach : von] as HTMLElement | undefined)?.scrollIntoView({ block: 'center' });
   }
 
   ol.addEventListener('pointerdown', (e) => {
     const griff = (e.target as HTMLElement).closest<HTMLElement>('[data-aktion="griff"]');
-    if (!griff || zug || (e.pointerType === 'mouse' && e.button !== 0) || liste.length < 2) return;
+    if (!griff || zug || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
-    const li = griff.closest('li') as HTMLElement;
-    const von = [...ol.children].indexOf(li);
+    nachZug = false;
     griff.setPointerCapture(e.pointerId);
-    ol.classList.add('ist-sortieren');
-    document.documentElement.classList.add('adm-am-ziehen');
-    const r = li.getBoundingClientRect();
-    const g = griff.getBoundingClientRect();
-    const platzhalter = el('li', 'adm-bildkarte__platzhalter');
-    platzhalter.setAttribute('aria-hidden', 'true');
-    platzhalter.style.height = `${r.height}px`;
-    li.before(platzhalter);
-    li.classList.add('ist-gezogen');
-    li.style.width = `${ol.clientWidth}px`;
-    zug = { li, griff, von, platzhalter, versatzY: g.top + g.height / 2 - r.top, y: e.clientY, schleife: 0 };
-    // Nach dem Zusammenklappen die Liste so scrollen, dass der Platz unter dem Finger liegt.
-    scrollBy(0, platzhalter.getBoundingClientRect().top - (e.clientY - zug.versatzY));
-    platzieren();
-    navigator.vibrate?.(10);
-    zug.schleife = requestAnimationFrame(mitscrollen);
+    bereit = { griff, x: e.clientX, y: e.clientY };
   });
   ol.addEventListener('pointermove', (e) => {
-    if (!zug) return;
-    zug.y = e.clientY;
-    platzieren();
+    if (zug) {
+      zug.x = e.clientX;
+      zug.y = e.clientY;
+      platzieren();
+      return;
+    }
+    if (bereit && liste.length > 1 && Math.hypot(e.clientX - bereit.x, e.clientY - bereit.y) > 6) {
+      zugBeginnen(bereit.griff, e.clientX, e.clientY);
+      bereit = null;
+    }
   });
   ol.addEventListener('pointerup', () => zugBeenden(true));
   ol.addEventListener('pointercancel', () => zugBeenden(false));
@@ -445,7 +520,14 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
     const griff = (e.target as HTMLElement).closest<HTMLElement>('[data-aktion="griff"]');
     if (!griff || zug) return;
     const i = [...ol.children].indexOf(griff.closest('li')!);
-    const ziele: Record<string, number> = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: liste.length - 1 };
+    if (e.key === 'Escape' && pfeileBei !== null) {
+      e.preventDefault();
+      pfeileZeigen(null);
+      return;
+    }
+    const ziele: Record<string, number> = {
+      ArrowUp: i - 1, ArrowLeft: i - 1, ArrowDown: i + 1, ArrowRight: i + 1, Home: 0, End: liste.length - 1,
+    };
     if (!(e.key in ziele)) return;
     e.preventDefault();
     verschieben(i, ziele[e.key], 'griff');
@@ -453,13 +535,15 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
 
   function entfernen(i: number) {
     const [weg] = liste.splice(i, 1);
+    offen = null;
+    pfeileBei = null;
     zeichnen();
     o.beiAenderung();
     rueckgaengigAnbieten(ziel, 'Foto entfernt.', () => {
       liste.splice(Math.min(i, liste.length), 0, weg);
       zeichnen();
       o.beiAenderung();
-      (ol.children[i] as HTMLElement | undefined)?.querySelector<HTMLButtonElement>('[data-aktion="ausschnitt"]')?.focus();
+      fokus(i, 'oeffnen');
     });
   }
 
@@ -476,29 +560,73 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
     bild.foto = ergebnis.foto;
     zeichnen();
     o.beiAenderung();
-    (ol.children[i] as HTMLElement | undefined)?.querySelector<HTMLButtonElement>('[data-aktion="ausschnitt"]')?.focus();
+    fokus(i, 'ausschnitt');
   }
 
   function zeichnen() {
     leer.hidden = liste.length > 0;
     ol.replaceChildren(
       ...liste.map((bild, i) => {
+        const nr = i + 1;
         const li = el('li', 'adm-bildkarte adm-bildkarte--liste');
-        const titel = `Foto ${i + 1} von ${liste.length}`;
-        li.setAttribute('aria-label', titel);
-        const kopf = el('div', 'adm-bildkarte__bild-spalte');
-        kopf.append(
-          bildKnopf(miniatur(bild.image, bild.foto, 'adm-bildkarte__bild'), `Ausschnitt von Foto ${i + 1} bearbeiten`, () => bearbeiten(i)),
-        );
-        const griff = knopf('', 'adm-bildkarte__griff', `Foto ${i + 1} von ${liste.length} verschieben – ziehen oder Pfeiltasten`);
+        li.setAttribute('aria-label', `Foto ${nr} von ${liste.length}`);
+        const infoId = `${id}-info-${i}`;
+
+        // Vorschaubild: zu → Details aufklappen, auf → Zuschnitt öffnen.
+        const spalte = el('div', 'adm-bildkarte__bild-spalte');
+        const bildBtn = bildKnopf(miniatur(bild.image, bild.foto, 'adm-bildkarte__bild'), '', () => {
+          if (offen === i) bearbeiten(i);
+          else aufklappen(i);
+        });
+        bildBtn.dataset.aktion = 'oeffnen';
+        bildBtn.setAttribute('aria-controls', infoId);
+        bildBtn.setAttribute('aria-expanded', 'false');
+        const bildLabel = () =>
+          offen === i ? `Ausschnitt von Foto ${nr} bearbeiten` : `Foto ${nr} bearbeiten: Beschreibung, Fotohinweis, Zuschnitt`;
+        bildBtn.setAttribute('aria-label', bildLabel());
+        bildBtn.title = bildLabel();
+        new MutationObserver(() => {
+          bildBtn.setAttribute('aria-label', bildLabel());
+          bildBtn.title = bildLabel();
+        }).observe(li, { attributes: true, attributeFilter: ['class'] });
+
+        const griff = knopf('', 'adm-bildkarte__griff', `Foto ${nr} von ${liste.length} verschieben – ziehen, antippen oder Pfeiltasten`);
         griff.dataset.aktion = 'griff';
         griff.setAttribute('aria-roledescription', 'Griff zum Sortieren');
-        griff.append(el('span', 'adm-bildkarte__griff-zeichen', '⠿'), el('span', '', String(i + 1)));
-        kopf.append(griff);
+        griff.setAttribute('aria-expanded', 'false');
+        griff.append(el('span', 'adm-bildkarte__griff-zeichen', '⠿'), el('span', '', String(nr)));
+        griff.addEventListener('click', () => {
+          if (nachZug) {
+            nachZug = false;
+            return;
+          }
+          pfeileZeigen(pfeileBei === i ? null : i);
+        });
 
+        const pfeile = el('div', 'adm-bildkarte__pfeile');
+        pfeile.hidden = true;
+        const vor = knopf('◀', 'adm-bildkarte__pfeil', `Foto ${nr} eins nach vorne`);
+        vor.dataset.aktion = 'vor';
+        vor.disabled = i === 0;
+        vor.addEventListener('click', () => verschieben(i, i - 1, 'vor'));
+        const zurueck = knopf('▶', 'adm-bildkarte__pfeil', `Foto ${nr} eins nach hinten`);
+        zurueck.dataset.aktion = 'zurueck';
+        zurueck.disabled = i === liste.length - 1;
+        zurueck.addEventListener('click', () => verschieben(i, i + 1, 'zurueck'));
+        pfeile.append(vor, zurueck);
+        spalte.append(bildBtn, griff, pfeile);
+
+        // Kurzzeilen unter dem Vorschaubild (nur zugeklappt sichtbar).
+        const unter = el('div', 'adm-bildkarte__unter');
+        const altText = bild.alt?.trim();
+        const kurz = el('p', `adm-bildkarte__kurz${altText ? '' : ' ist-fehlend'}`, altText || 'Beschreibung fehlt');
+        const quelle = el('p', 'adm-bildkarte__quelle', hinweisKurz(bild.foto, art));
+        unter.append(kurz, quelle);
+
+        // Details direkt am Foto.
         const info = el('div', 'adm-bildkarte__info');
-        // Kurzzeile für die zusammengeklappte Liste beim Sortieren.
-        info.append(el('p', 'adm-bildkarte__kurz', bild.alt?.trim() || `Foto ${i + 1}`));
+        info.id = infoId;
+        info.hidden = true;
         const altId = `${id}-alt-${i}`;
         const altFeld = el('div', 'adm-feld adm-feld--eng');
         const altLabel = el('label', '', 'Bildbeschreibung');
@@ -511,6 +639,8 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
         alt.autocomplete = 'off';
         alt.addEventListener('input', () => {
           bild.alt = alt.value;
+          kurz.textContent = alt.value.trim() || 'Beschreibung fehlt';
+          kurz.classList.toggle('ist-fehlend', !alt.value.trim());
           o.beiAenderung();
         });
         altFeld.append(altLabel, alt);
@@ -535,35 +665,48 @@ export function bildliste(ziel: HTMLElement, o: BildlisteOptionen) {
         }
 
         info.append(
-          nachweisFeld(bild.foto, o.art ?? 'verein', (n) => {
+          nachweisFeld(bild.foto, art, (n) => {
             bild.foto = { ...bild.foto, ...n };
+            quelle.textContent = hinweisKurz(bild.foto, art);
             o.beiAenderung();
           }),
-          el('p', 'adm-bildkarte__zusammenfassung', `Ausschnitt: ${fotoZusammenfassung(bild.foto)}`),
+          el('p', 'adm-bildkarte__zusammenfassung', zuschnittText(bild.foto)),
         );
 
         const aktionen = el('div', 'adm-bildkarte__aktionen');
-        const ausschnitt = knopf('Ausschnitt bearbeiten', 'adm-knopf adm-knopf--leise', `Ausschnitt von Foto ${i + 1} bearbeiten`);
+        const ausschnitt = knopf('Ausschnitt bearbeiten', 'adm-knopf adm-knopf--leise', `Ausschnitt von Foto ${nr} bearbeiten`);
         ausschnitt.textContent = 'Ausschnitt bearbeiten';
         ausschnitt.dataset.aktion = 'ausschnitt';
         ausschnitt.addEventListener('click', () => bearbeiten(i));
-
-        const weg = knopf('✕', 'adm-icon adm-icon--gefahr', `Foto ${i + 1} entfernen`);
+        const weg = knopf('Entfernen', 'adm-knopf adm-knopf--leise adm-knopf--gefahr', `Foto ${nr} entfernen`);
+        weg.textContent = 'Entfernen';
         weg.dataset.aktion = 'entfernen';
         weg.addEventListener('click', () => entfernen(i));
-
-        aktionen.append(ausschnitt, weg);
+        const fertig = knopf('Fertig', 'adm-knopf adm-knopf--leise', `Foto ${nr} zuklappen`);
+        fertig.textContent = 'Fertig';
+        fertig.addEventListener('click', () => {
+          aufklappen(null);
+          fokus(i, 'oeffnen');
+        });
+        aktionen.append(ausschnitt, weg, fertig);
         info.append(aktionen);
-        li.append(kopf, info);
+
+        li.append(spalte, unter, info);
         return li;
       }),
     );
+    if (offen !== null && offen < liste.length) aufklappen(offen);
+    else offen = null;
+    if (pfeileBei !== null && pfeileBei < liste.length) pfeileZeigen(pfeileBei);
+    else pfeileBei = null;
   }
 
   zeichnen();
   return {
     setzen(neu: Listenbild[]) {
       liste = neu.map((b) => ({ ...b }));
+      offen = null;
+      pfeileBei = null;
       fehlerZeile.hidden = true;
       ziel.querySelector('.adm-rueckgaengig')?.remove();
       zeichnen();

@@ -99,13 +99,17 @@ weitermachen möchtest.
    kommen **an den Anfang**, in der Reihenfolge deiner Auswahl. Scheitert ein
    einzelnes Foto, werden die übrigen trotzdem eingefügt; das fehlgeschlagene
    steht in einer Meldung direkt darüber.
-3. Zu jedem Foto kurz beschreiben, was darauf zu sehen ist.
+3. Die Fotos stehen als Raster aus Vorschaubildern (auf dem Handy zwei
+   nebeneinander). Unter jedem Foto stehen Beschreibung und Fotohinweis; fehlt
+   die Beschreibung, steht dort gelb **⚠ Beschreibung fehlt**.
+   **Foto antippen** klappt direkt daneben Bildbeschreibung, Fotohinweis und
+   Zuschnitt auf. **Fertig** klappt es wieder zu.
 4. Reihenfolge: das Foto am **Griff ⠿** (oben links im Foto, mit der Position)
-   mit dem Finger oder der Maus an die gewünschte Stelle ziehen. Beim Ziehen
-   wird die Liste kompakt, damit alle Fotos auf den Bildschirm passen; am Rand
-   scrollt sie mit. Am Rechner geht es auch mit den Pfeiltasten auf dem Griff.
-   **✕** entfernt ein Foto (direkt danach lässt sich das mit **Rückgängig**
-   zurückholen).
+   mit dem Finger oder der Maus an die gewünschte Stelle ziehen; am Rand
+   scrollt die Seite mit. Ohne Ziehen: den Griff **antippen**, dann mit
+   **◀ ▶** schrittweise verschieben. Am Rechner geht es auch mit den
+   Pfeiltasten auf dem Griff. **Entfernen** (im aufgeklappten Foto) nimmt ein
+   Foto heraus; direkt danach lässt sich das mit **Rückgängig** zurückholen.
 5. **Speichern.**
 
 Die vier Bereiche sind fest vorgegeben und lassen sich nicht löschen.

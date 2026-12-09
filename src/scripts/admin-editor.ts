@@ -14,7 +14,7 @@
 import { marked } from 'marked';
 import TurndownService from 'turndown';
 import { bilderHochladen } from './admin-kern';
-import { ausschnittBearbeiten, fotoZusammenfassung, ganzesFoto, standardNachweis } from './admin-foto';
+import { ausschnittBearbeiten, zuschnittText, ganzesFoto, standardNachweis } from './admin-foto';
 import { miniatur } from './admin-bildfeld';
 import { apiBildAdresse } from '../lib/bildadresse';
 import { erlaubteFotoQuelle, fotoMarkdown, fotoTitelKodieren, fotoTitelLesen } from '../lib/fliesstext-foto';
@@ -86,24 +86,57 @@ export function editorAufbauen(
 }
 
 function werkzeuge(leiste: HTMLElement, bereich: HTMLElement, beiAenderung: () => void, fotoEinfuegen: () => void) {
-  const knoepfe: { text: string; titel: string; tun: () => void }[] = [
-    { text: 'F', titel: 'Fett', tun: () => befehl('bold') },
-    { text: 'K', titel: 'Kursiv', tun: () => befehl('italic') },
-    { text: 'Überschrift', titel: 'Zwischenüberschrift', tun: () => befehl('formatBlock', 'h2') },
-    { text: 'Kleiner', titel: 'Kleinere Überschrift', tun: () => befehl('formatBlock', 'h3') },
-    { text: '• Liste', titel: 'Aufzählung', tun: () => befehl('insertUnorderedList') },
-    { text: '1. Liste', titel: 'Nummerierte Liste', tun: () => befehl('insertOrderedList') },
-    { text: 'Link', titel: 'Link einfügen', tun: () => link() },
-    { text: 'Absatz', titel: 'Formatierung entfernen', tun: () => befehl('formatBlock', 'p') },
-    { text: '+ Foto', titel: 'Foto an der Schreibmarke einfügen', tun: fotoEinfuegen },
+  /*
+    Sichtbare Wörter statt Abkürzungen („F", „K", „Kleiner" waren unklar).
+    Jede Beschriftung zeigt ihre Wirkung: „Fett" ist fett, „Kursiv" kursiv.
+    Gruppen trennen Zeichen-, Absatz- und Einfüge-Befehle; aktive Formate
+    werden hervorgehoben (aria-pressed).
+  */
+  type Werkzeug = { text: string; titel: string; klasse: string; tun: () => void; aktiv?: () => boolean };
+  const block = () => (document.queryCommandValue('formatBlock') || '').toLowerCase();
+  const gruppen: Werkzeug[][] = [
+    [
+      { text: 'Fett', titel: 'Fett', klasse: 'ist-fett', tun: () => befehl('bold'), aktiv: () => document.queryCommandState('bold') },
+      { text: 'Kursiv', titel: 'Kursiv', klasse: 'ist-kursiv', tun: () => befehl('italic'), aktiv: () => document.queryCommandState('italic') },
+    ],
+    [
+      { text: 'Überschrift', titel: 'Zwischenüberschrift', klasse: 'ist-titel', tun: () => befehl('formatBlock', 'h2'), aktiv: () => block() === 'h2' },
+      { text: 'Kleine Überschrift', titel: 'Kleine Zwischenüberschrift', klasse: 'ist-untertitel', tun: () => befehl('formatBlock', 'h3'), aktiv: () => block() === 'h3' },
+      { text: 'Normaler Text', titel: 'Normaler Absatz ohne Überschrift', klasse: '', tun: () => befehl('formatBlock', 'p') },
+    ],
+    [
+      { text: '• Liste', titel: 'Aufzählung', klasse: '', tun: () => befehl('insertUnorderedList'), aktiv: () => document.queryCommandState('insertUnorderedList') },
+      { text: '1. Liste', titel: 'Nummerierte Liste', klasse: '', tun: () => befehl('insertOrderedList'), aktiv: () => document.queryCommandState('insertOrderedList') },
+    ],
+    [
+      { text: 'Link', titel: 'Markierten Text verlinken', klasse: 'ist-link', tun: () => link() },
+      { text: '+ Foto', titel: 'Foto an der Schreibmarke einfügen', klasse: 'ist-foto', tun: fotoEinfuegen },
+    ],
   ];
 
-  for (const k of knoepfe) {
+  const mitZustand: [HTMLButtonElement, () => boolean][] = [];
+  const zustandZeigen = () => {
+    const drin = bereich.contains(document.getSelection()?.anchorNode ?? null);
+    for (const [b, aktiv] of mitZustand) b.setAttribute('aria-pressed', String(drin && aktiv()));
+  };
+  document.addEventListener('selectionchange', zustandZeigen);
+
+  for (const gruppe of gruppen) {
+    const g = document.createElement('div');
+    g.className = 'adm-werkzeuge__gruppe';
+    g.setAttribute('role', 'group');
+    leiste.append(g);
+    for (const k of gruppe) {
     const knopf = document.createElement('button');
     knopf.type = 'button';
     knopf.textContent = k.text;
     knopf.title = k.titel;
-    knopf.setAttribute('aria-label', k.titel);
+    if (k.klasse) knopf.className = k.klasse;
+    if (k.titel !== k.text) knopf.setAttribute('aria-label', k.titel);
+    if (k.aktiv) {
+      knopf.setAttribute('aria-pressed', 'false');
+      mitZustand.push([knopf, k.aktiv]);
+    }
 
     /*
       Entscheidend: `pointerdown` abfangen und den Standard verhindern.
@@ -117,8 +150,10 @@ function werkzeuge(leiste: HTMLElement, bereich: HTMLElement, beiAenderung: () =
       bereich.focus();
       k.tun();
       beiAenderung();
+      zustandZeigen();
     });
-    leiste.append(knopf);
+    g.append(knopf);
+    }
   }
 }
 
@@ -206,7 +241,7 @@ function fotoKarte(src: string, alt: string, foto: FotoAngaben | undefined, capt
   const hinweis = foto?.noCredit ? 'ohne Fotohinweis'
     : nachweisName(foto?.credit) ? `Foto: ${nachweisName(foto?.credit)}`
     : standardNachweis() ? `Foto: ${standardNachweis()} (Standard)` : '';
-  meta.textContent = [caption ? `Unterschrift: ${caption}` : '', fotoZusammenfassung(foto), hinweis].filter(Boolean).join(' · ');
+  meta.textContent = [caption ? `Unterschrift: ${caption}` : '', zuschnittText(foto), hinweis].filter(Boolean).join(' · ');
   const knoepfe = document.createElement('div');
   knoepfe.className = 'adm-fliesstext-foto__aktionen';
   knoepfe.append(

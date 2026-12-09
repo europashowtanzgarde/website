@@ -76,6 +76,11 @@ export function fotoZusammenfassung(foto: FotoAngaben | undefined): string {
   return formatName(format);
 }
 
+/** Zeile unter dem Vorschaubild, in Worten der Redaktion. */
+export function zuschnittText(foto: FotoAngaben | undefined): string {
+  return foto?.crop ? `Zuschnitt: ${fotoZusammenfassung(foto)}` : 'Noch nicht zugeschnitten';
+}
+
 function formatName(format: number | undefined): string {
   if (!format) return 'Ausschnitt';
   const bekannt = FORMATE.find((f) => Math.abs(f.wert - format) < 0.01);

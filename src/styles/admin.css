@@ -31,6 +31,8 @@
   --adm-form-max: 40rem;
   /* Höhe der klebenden Aktionsleiste (schmal zweizeilig). */
   --adm-leiste: 7.5rem;
+  /* Ohne das bliebe der Browser-Standardrand von 8 px um Kopfzeile und Inhalt. */
+  margin: 0;
   min-height: 100dvh;
   background: var(--surface-soft);
   color: var(--text);
@@ -279,14 +281,33 @@
   }
 }
 
+/*
+  Listeneintrag: Jede Zeile hat genau eine Aktion (öffnen/bearbeiten), deshalb
+  ist die ganze Zeile die Trefferfläche. Technisch bleibt es ein Knopf mit
+  vollständigem Namen für Screenreader; seine Fläche wird per ::after über die
+  Zeile gelegt. Sichtbar ist nur ein Pfeil – der Titel bekommt die volle Breite.
+*/
 .adm-eintrag {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-m);
   background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.adm-eintrag:hover {
+  border-color: var(--blue-500);
+  box-shadow: 0 4px 14px rgb(20 24 58 / 0.07);
+}
+
+.adm-eintrag:has(.adm-eintrag__aktionen :focus-visible) {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 2px;
 }
 
 .adm-eintrag--vergangen {
@@ -301,7 +322,8 @@
 
 .adm-eintrag__titel {
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .adm-eintrag__meta {
@@ -314,6 +336,69 @@
   display: flex;
   flex-shrink: 0;
   gap: var(--space-2);
+}
+
+.adm-eintrag__aktionen .adm-knopf {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-600);
+  /* Text bleibt für Screenreader, sichtbar ist der Pfeil. */
+  font-size: 0;
+}
+
+.adm-eintrag__aktionen .adm-knopf::before {
+  content: '›';
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.adm-eintrag__aktionen .adm-knopf::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.adm-eintrag__aktionen .adm-knopf:hover:not(:disabled) {
+  background: none;
+}
+
+.adm-eintrag__aktionen .adm-knopf:focus-visible {
+  outline: none;
+}
+
+/* Veröffentlichungsstatus oben im Formular; als Entwurf deutlich gelb. */
+.adm-status-wahl {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  background: #fff;
+}
+
+.adm-status-wahl:has(input:checked) {
+  border-color: var(--amber-400);
+  background: #fff6e0;
+}
+
+.adm-status-wahl .adm-feld__hinweis {
+  margin-bottom: 0;
+}
+
+/* Kleine Statusmarke, z. B. „Entwurf" */
+.adm-marke {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--amber-300);
+  color: #2b1d00;
+  font-size: var(--step--1);
+  font-weight: 700;
+  vertical-align: 0.1em;
 }
 
 /* --- Formulare ----------------------------------------------------------- */
@@ -605,23 +690,48 @@
   background: var(--surface-soft);
 }
 
+/* Gruppen: Zeichen | Absatz | Listen | Einfügen – als zusammenhängende Leisten. */
+.adm-werkzeuge__gruppe {
+  display: inline-flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-s, 8px);
+  background: #fff;
+}
+
 .adm-werkzeuge button {
   min-width: 44px;
   min-height: 44px;
-  padding: 0 0.6rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-s, 6px);
-  background: transparent;
+  padding: 0 0.7rem;
+  border: 0;
+  border-right: 1px solid var(--hairline);
+  background: #fff;
   color: var(--text);
   font: inherit;
   font-size: var(--step--1);
   cursor: pointer;
 }
 
-.adm-werkzeuge button:hover {
-  background: #fff;
-  border-color: var(--hairline-strong);
+.adm-werkzeuge button:last-child {
+  border-right: 0;
 }
+
+.adm-werkzeuge button:hover {
+  background: var(--surface-soft-blue);
+}
+
+.adm-werkzeuge button[aria-pressed='true'] {
+  background: var(--blue-700);
+  color: #fff;
+}
+
+.adm-werkzeuge .ist-fett { font-weight: 800; }
+.adm-werkzeuge .ist-kursiv { font-style: italic; }
+.adm-werkzeuge .ist-titel { font-weight: 800; }
+.adm-werkzeuge .ist-untertitel { font-weight: 700; }
+.adm-werkzeuge .ist-link { color: var(--blue-700); text-decoration: underline; }
+.adm-werkzeuge .ist-foto { color: var(--blue-700); font-weight: 700; }
 
 .adm-editor {
   /* Wächst mit dem Inhalt statt zu scrollen – ein kleines Scrollfeld in einer
@@ -922,7 +1032,9 @@ html.adm-mit-vorschau .adm-leiste {
   margin-bottom: var(--space-2);
 }
 
+/* Gleiche Größe wie die übrigen Beschriftungen in der Bildkarte. */
 .adm-nachweis label {
+  font-size: var(--step--1);
   font-weight: 700;
 }
 
@@ -1005,8 +1117,10 @@ html.adm-mit-vorschau .adm-leiste {
   flex: 1 1 14rem;
 }
 
+/* Fotoliste als Raster: zwei Spalten auf dem Handy, mehr auf breiten Flächen. */
 .adm-bildliste__liste {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, calc(50% - var(--space-3) / 2)), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -1024,10 +1138,108 @@ html.adm-mit-vorschau .adm-leiste {
 }
 
 @media (min-width: 30rem) {
-  .adm-bildkarte {
+  .adm-bildkarte:not(.adm-bildkarte--liste) {
     grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
     align-items: start;
   }
+}
+
+/* Kachel im Raster (zugeklappt) */
+.adm-bildkarte--liste {
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.adm-bildkarte--liste:hover {
+  border-color: var(--blue-300);
+}
+
+.adm-bildkarte--liste .adm-bildkarte__bild {
+  --foto-max-hoehe: 9rem;
+  display: grid;
+  place-items: center;
+  height: 9rem;
+}
+
+.adm-bildkarte--liste .adm-bildkarte__bild.ist-ganz img {
+  max-height: 9rem;
+}
+
+.adm-bildkarte--liste .adm-bildkarte__bildknopf {
+  cursor: pointer;
+}
+
+.adm-bildkarte__unter {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0 var(--space-1);
+}
+
+.adm-bildkarte__kurz,
+.adm-bildkarte__quelle {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-bildkarte__kurz {
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.adm-bildkarte__kurz.ist-fehlend {
+  color: var(--amber-700);
+}
+
+.adm-bildkarte__kurz.ist-fehlend::before {
+  content: '⚠ ';
+}
+
+.adm-bildkarte__quelle {
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+/* Aufgeklappt: über die ganze Breite, Details direkt neben dem Foto. */
+.adm-bildkarte--liste.ist-offen {
+  grid-column: 1 / -1;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 1px var(--blue-500), 0 8px 24px rgb(20 24 58 / 0.08);
+}
+
+.adm-bildkarte--liste.ist-offen .adm-bildkarte__unter {
+  display: none;
+}
+
+.adm-bildkarte--liste.ist-offen .adm-bildkarte__bild {
+  --foto-max-hoehe: 14rem;
+  height: auto;
+  min-height: 9rem;
+}
+
+.adm-bildkarte--liste.ist-offen .adm-bildkarte__bild.ist-ganz img {
+  max-height: 14rem;
+}
+
+.adm-bildkarte--liste.ist-offen .adm-bildkarte__bildknopf {
+  cursor: zoom-in;
+}
+
+@media (min-width: 34rem) {
+  .adm-bildkarte--liste.ist-offen {
+    grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.adm-bildkarte__info .adm-bildkarte__aktionen {
+  margin-top: var(--space-2);
 }
 
 .adm-bildkarte__bild-spalte {
@@ -1060,14 +1272,52 @@ html.adm-mit-vorschau .adm-leiste {
   -webkit-touch-callout: none;
 }
 
+.adm-bildkarte__griff[aria-expanded='true'] {
+  background: var(--blue-700);
+}
+
 .adm-bildkarte__griff-zeichen {
   font-size: 1.25rem;
   line-height: 1;
 }
 
-.adm-bildkarte__griff:focus-visible {
+.adm-bildkarte__griff:focus-visible,
+.adm-bildkarte__pfeil:focus-visible {
   outline: 3px solid var(--blue-500);
   outline-offset: 2px;
+}
+
+/* ◀ ▶ nach Antippen des Griffs (Alternative zum Ziehen) */
+.adm-bildkarte__pfeile {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.adm-bildkarte__pfeile[hidden] {
+  display: none;
+}
+
+.adm-bildkarte__pfeil {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blue-700);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.adm-bildkarte__pfeil:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 html.adm-am-ziehen,
@@ -1075,49 +1325,6 @@ html.adm-am-ziehen * {
   cursor: grabbing !important;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.adm-bildkarte__kurz {
-  display: none;
-  margin: 0;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Beim Ziehen: kompakte Zeilen, damit viele Fotos auf den Bildschirm passen. */
-.adm-bildliste__liste.ist-sortieren {
-  gap: var(--space-2);
-}
-
-.adm-bildliste__liste.ist-sortieren .adm-bildkarte {
-  grid-template-columns: 6rem minmax(0, 1fr);
-  align-items: center;
-  padding: 0.4rem;
-}
-
-.adm-bildliste__liste.ist-sortieren .adm-bildkarte__info > :not(.adm-bildkarte__kurz) {
-  display: none;
-}
-
-.adm-bildliste__liste.ist-sortieren .adm-bildkarte__kurz {
-  display: block;
-}
-
-.adm-bildliste__liste.ist-sortieren .adm-bildkarte__bild {
-  --foto-max-hoehe: 3.6rem;
-}
-
-.adm-bildliste__liste.ist-sortieren .adm-bildkarte__bild.ist-ganz img {
-  max-height: 3.6rem;
-  object-fit: cover;
-}
-
-.adm-bildliste__liste.ist-sortieren .adm-bildkarte__griff {
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
 }
 
 .adm-bildkarte.ist-gezogen {
@@ -1134,7 +1341,6 @@ html.adm-am-ziehen * {
   background: var(--surface-soft-blue);
   list-style: none;
 }
-
 .adm-bildkarte__bild,
 .adm-miniatur,
 .adm-fliesstext-foto__bild {
