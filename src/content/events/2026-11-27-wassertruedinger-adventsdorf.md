@@ -1,10 +1,8 @@
 ---
 title: Wassertrüdinger Adventsdorf
-date: 2026-11-27
-endDate: 2026-11-29
+date: '2026-11-27'
 location: Wassertrüdingen
-public: true
+public: false
 category: veranstaltung
+endDate: '2026-11-29'
 ---
-
-<!-- Mehrtägiger Termin: 27. bis 29. November 2026. -->
