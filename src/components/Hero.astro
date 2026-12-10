@@ -33,12 +33,6 @@ const vorschau = istVorschau(Astro.url);
     overflow: hidden;
   }
 
-  /* Mit gespeichertem Ausschnitt bestimmt dessen Format die Höhe – so zeigt
-     jedes Gerät dieselben Bildteile. */
-  .photo-hero:has(:global(.foto__rahmen--ausschnitt)) {
-    height: auto;
-  }
-
   .photo-hero :global(.foto__nachweis) {
     top: 0.6rem;
     bottom: auto;
@@ -98,9 +92,43 @@ const vorschau = istVorschau(Astro.url);
     margin: 0;
   }
 
-  @media (max-width: 560px) {
-    .photo-hero__img {
-      object-position: center 22%;
+  /* Handy und Hochformat: Das Foto zeigt sich ganz in seinem Format, der Text
+     steht darunter statt darüber. Die hohe, beschnittene Fläche ließe auf
+     schmalen Fenstern nur einen Streifen des Fotos sichtbar. */
+  @media (max-width: 640px), (max-aspect-ratio: 1 / 1) {
+    .photo-hero {
+      height: auto;
+      background: rgb(9 12 29);
     }
+
+    .photo-hero :global(.foto--fuellen),
+    .photo-hero :global(.foto--fuellen > .foto__rahmen) {
+      height: auto;
+    }
+
+    .photo-hero__img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: fill;
+    }
+
+    .photo-hero::after {
+      display: none;
+    }
+
+    .photo-hero__overlay {
+      position: static;
+      max-width: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Mit gespeichertem Ausschnitt bestimmt dessen Format die Höhe – so zeigt
+     jedes Gerät dieselben Bildteile. `:global()` innerhalb von `:has()` löst
+     Astro nicht auf, darum steht die Regel hier als globales CSS. */
+  .photo-hero:has(.foto__rahmen--ausschnitt) {
+    height: auto !important;
   }
 </style>

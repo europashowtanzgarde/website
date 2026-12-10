@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiNachbilden, dateien, GERAETE, speicher, type Speicher } from './hilfen';
+import { apiNachbilden, dateien, GERAETE, speicher, STANDARD_FOTOGRAF, type Speicher } from './hilfen';
 
 const BREITEN = [320, 390, 768, 1024, 1440];
 
@@ -26,6 +26,9 @@ async function vorschauZeigen(page: Page) {
 
 const innereBreite = (page: Page) =>
   page.locator('#vorschau iframe').evaluate((f) => (f as HTMLIFrameElement).contentWindow?.innerWidth);
+
+const layoutBreite = (page: Page) =>
+  page.locator('#vorschau iframe').evaluate((f) => (f as HTMLIFrameElement).contentDocument?.documentElement.clientWidth);
 
 /** Sichtbarer Ausschnitt eines Fotos relativ zum Originalfoto. */
 async function sichtbarerAusschnitt(page: Page, rahmenSelektor: string) {
@@ -58,6 +61,9 @@ for (const breite of BREITEN) {
       await bereich.getByRole('button', { name: g.name, exact: true }).click();
       await expect(bereich.getByRole('button', { name: g.name, exact: true })).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => innereBreite(page)).toBe(g.breite);
+      // Auch ohne schwebenden Scrollbalken: die Layoutbreite der Seite ist die Gerätebreite
+      // (ein klassischer Balken zöge 15 px ab und ließe Zeilen anders umbrechen).
+      await expect.poll(() => layoutBreite(page)).toBe(g.breite);
       const iframe = page.locator('#vorschau iframe');
       await expect(iframe).toHaveAttribute('width', String(g.breite));
       await expect(iframe).toHaveAttribute('height', String(g.hoehe));
@@ -252,7 +258,7 @@ test('Fotohinweise: Standard, eigene Quelle und „kein Hinweis" – in Redaktio
   const karte = page.locator('#titelbild');
   const auswahl = karte.getByLabel('Fotohinweis', { exact: true });
   await expect(auswahl).toHaveValue('standard');
-  await expect.poll(nachweis).toEqual(['Foto: Hartmut']);
+  await expect.poll(nachweis).toEqual([`Foto: ${STANDARD_FOTOGRAF}`]);
 
   await auswahl.selectOption('eigen');
   const quelle = karte.getByLabel('Fotohinweis: Quelle');
@@ -443,3 +449,64 @@ for (const breite of [320, 390, 768, 1440]) {
     await expect(page.locator('#f-title')).toHaveValue('');
   });
 }
+test('Vorschau Startseite: Startbild folgt dem Ausschnitt, Text auf dem Handy darunter', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const s = speicher();
+  s.startseite.heroFoto = { ratio: 2.1289, crop: { x: 0, y: 0.2, width: 1, height: 0.6 } };
+  await apiNachbilden(page, s);
+  await page.goto('/admin/startseite/');
+  const bereich = await vorschauZeigen(page);
+
+  for (const g of GERAETE) {
+    await bereich.getByRole('button', { name: g.name, exact: true }).click();
+    await expect.poll(() => layoutBreite(page)).toBe(g.breite);
+    const m = await page.locator('#vorschau iframe').evaluate((f) => {
+      const doc = (f as HTMLIFrameElement).contentDocument!;
+      const hero = doc.querySelector<HTMLElement>('.photo-hero')!;
+      const rahmen = hero.querySelector<HTMLElement>('.foto__rahmen')!;
+      const r = rahmen.getBoundingClientRect();
+      const h = hero.getBoundingClientRect();
+      const t = hero.querySelector('.photo-hero__overlay')!.getBoundingClientRect();
+      return {
+        mitAusschnitt: rahmen.classList.contains('foto__rahmen--ausschnitt'),
+        format: Number(rahmen.style.getPropertyValue('--foto-format')),
+        verhaeltnis: r.width / r.height, heroHoehe: h.height, rahmenHoehe: r.height,
+        textUnterBild: t.top - h.top >= r.bottom - h.top - 1,
+      };
+    });
+    expect(m.mitAusschnitt).toBe(true);
+    expect(m.verhaeltnis).toBeCloseTo(m.format, 1);
+    if (g.breite === 1440) expect(m.heroHoehe).toBeCloseTo(m.rahmenHoehe, 0);
+    else expect(m.textUnterBild).toBe(true);
+  }
+});
+
+test('Vorschau Beitrag: Fließtext mit typografischen Zeichen wie auf der Website, Menüpunkt Aktuelles aktiv', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await beitragOeffnen(page);
+  const bereich = await vorschauZeigen(page);
+  await page.locator('#editor').click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' Er sagte "Hallo" -- und ging...');
+  await expect(bereich.locator('.adm-vorschau__zustand')).toHaveText('Aktuell');
+  const prosa = page.frameLocator('#vorschau iframe').locator('.prose');
+  await expect(prosa).toContainText('“Hallo” — und ging…');
+  await expect(page.frameLocator('#vorschau iframe').locator('.site-nav a[aria-current="page"]')).toHaveText('Aktuelles');
+});
+
+test('Vorschau Termin: neuer Termin erscheint auch in „Kommende Termine“ der Startseite', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await apiNachbilden(page, speicher());
+  await page.goto('/admin/termine/');
+  await page.locator('#neu').click();
+  await page.locator('#f-title').fill('Sommerfest der Garde');
+  // Morgen: liegt vor allen anderen Terminen und damit unter den nächsten vier der Startseite.
+  await page.locator('#f-date').fill(new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  await page.locator('#f-location').fill('Festplatz');
+  const bereich = await vorschauZeigen(page);
+  await bereich.locator('.adm-vorschau__ansicht').selectOption('startseite');
+  await expect(bereich.locator('.adm-vorschau__zustand')).toHaveText('Aktuell');
+  const liste = page.frameLocator('#vorschau iframe').locator('.home-program [data-v-liste="kommend"]');
+  await expect(liste.locator('.event').filter({ hasText: 'Sommerfest der Garde' })).toBeVisible();
+  await expect(page.frameLocator('#vorschau iframe').locator('[data-v-block="termine"]')).toBeVisible();
+});

@@ -105,10 +105,14 @@ const bildBreite = (breite: number, ausschnittBreite = 1) =>
     background: var(--surface-soft-blue);
   }
 
-  .gallery-card.is-youth-crop :global(img) {
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    object-position: center 44%;
+  /* Jugendgarde-Wunschformat 16:9 nur auf breiten Fenstern; auf dem Handy
+     (bis 640 px) erscheint jedes Foto ganz. */
+  @media (min-width: 641px) {
+    .gallery-card.is-youth-crop :global(img) {
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: center 44%;
+    }
   }
 
   @media (max-width: 520px) {

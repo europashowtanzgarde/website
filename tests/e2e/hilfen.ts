@@ -10,6 +10,13 @@ import type { Page } from '@playwright/test';
 
 export const FOTO = readFileSync('public/uploads/ensemble-buehne.webp');
 
+/**
+ * Standard-Fotograf der gebauten Website. Die Redaktion pflegt ihn laufend,
+ * darum liest die Prüfung ihn aus den Inhalten, statt ihn festzuschreiben.
+ */
+export const STANDARD_FOTOGRAF: string = String(JSON.parse(readFileSync('src/data/site.json', 'utf8')).photoCredit)
+  .trim().replace(/^Fotos?\s*:?\s+/i, '');
+
 type Daten = Record<string, unknown>;
 
 export interface Speicher {
