@@ -5,6 +5,12 @@ description: Zwei Tage Altstadtgenussmarkt Wassertrüdingen liegen hinter uns!
 draft: false
 lead: Ein Wochenende voller Genuss!
 coverFoto:
+  ratio: 0.75
+  crop:
+    x: 0
+    'y': 0.3369
+    width: 1
+    height: 0.5
   noCredit: true
 cover: /uploads/whatsapp-image-2026-10-15-at-17-43-17-2-2.webp
 coverAlt: Altstadtgenuss
@@ -15,9 +21,9 @@ gallery:
       ratio: 0.75
       crop:
         x: 0
-        'y': 0
+        'y': 0.46725
         width: 1
-        height: 1
+        height: 0.5
       noCredit: true
 ---
 
