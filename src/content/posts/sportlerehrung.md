@@ -5,7 +5,7 @@ description: >-
   Am 11. Oktober 2026 stand unsere Jugendgarde Spalier und durfte einen
   besonderen Moment feierlich begleiten.
 draft: false
-lead: Unsere Jugendgarde steht Spalier
+lead: Unsere Jugendgarde steht Spalier!
 coverFoto:
   ratio: 0.75
   crop:
