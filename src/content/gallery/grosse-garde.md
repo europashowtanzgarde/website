@@ -2,35 +2,17 @@
 title: Große Garde
 order: 3
 images:
-  - image: ../../assets/gallery/107.webp
-    alt: ''
+  - image: ../../assets/gallery/144a.webp
+    alt: Zurück auf die Tanzfläche
     foto:
-      ratio: 0.6677777777777778
+      ratio: 1.7777777777777777
       crop:
         x: 0
         'y': 0
         width: 1
         height: 1
   - image: ../../assets/gallery/108.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/109.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/110.webp
-    alt: ''
+    alt: Bridgerton
     foto:
       ratio: 0.6677777777777778
       crop:
@@ -39,25 +21,7 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/112.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/112a.webp
-    alt: ''
-    foto:
-      ratio: 1.5
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/113.webp
-    alt: ''
+    alt: Dick und Doof
     foto:
       ratio: 0.6677777777777778
       crop:
@@ -66,25 +30,7 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/114.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/114a.webp
-    alt: ''
-    foto:
-      ratio: 1.7777777777777777
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/115.webp
-    alt: ''
+    alt: 50s
     foto:
       ratio: 0.6677777777777778
       crop:
@@ -93,16 +39,7 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/116.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/117.webp
-    alt: ''
+    alt: Proud Marry
     foto:
       ratio: 0.6677777777777778
       crop:
@@ -111,16 +48,7 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/118.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/119.webp
-    alt: ''
+    alt: ABBA
     foto:
       ratio: 0.6677777777777778
       crop:
@@ -129,25 +57,16 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/120.webp
-    alt: ''
+    alt: ABBA
     foto:
       ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/121.webp
-    alt: ''
-    foto:
-      ratio: 1.5
       crop:
         x: 0
         'y': 0
         width: 1
         height: 1
   - image: ../../assets/gallery/122.webp
-    alt: ''
+    alt: MJ
     foto:
       ratio: 1.4981273408239701
       crop:
@@ -155,17 +74,8 @@ images:
         'y': 0
         width: 1
         height: 1
-  - image: ../../assets/gallery/122a.webp
-    alt: ''
-    foto:
-      ratio: 0.6666666666666666
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
   - image: ../../assets/gallery/123.webp
-    alt: ''
+    alt: MJ
     foto:
       ratio: 1.4981273408239701
       crop:
@@ -174,34 +84,16 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/124.webp
-    alt: ''
+    alt: MJ
     foto:
       ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/125.webp
-    alt: ''
-    foto:
-      ratio: 0.6666666666666666
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/126.webp
-    alt: ''
-    foto:
-      ratio: 1.5
       crop:
         x: 0
         'y': 0
         width: 1
         height: 1
   - image: ../../assets/gallery/126a.webp
-    alt: ''
+    alt: MJ
     foto:
       ratio: 0.6666666666666666
       crop:
@@ -209,44 +101,8 @@ images:
         'y': 0
         width: 1
         height: 1
-  - image: ../../assets/gallery/127.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/128.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/129.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/130.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
   - image: ../../assets/gallery/130a.webp
-    alt: ''
+    alt: Dirty Dancing
     foto:
       ratio: 1.5
       crop:
@@ -254,17 +110,8 @@ images:
         'y': 0
         width: 1
         height: 1
-  - image: ../../assets/gallery/131.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
   - image: ../../assets/gallery/132.webp
-    alt: ''
+    alt: Dirty Dancing
     foto:
       ratio: 0.6666666666666666
       crop:
@@ -272,35 +119,8 @@ images:
         'y': 0
         width: 1
         height: 1
-  - image: ../../assets/gallery/133.webp
-    alt: ''
-    foto:
-      ratio: 0.6677777777777778
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/134.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/135.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
   - image: ../../assets/gallery/136.webp
-    alt: ''
+    alt: Dirty Dancing
     foto:
       ratio: 1.4981273408239701
       crop:
@@ -309,7 +129,7 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/137.webp
-    alt: ''
+    alt: Dirty Dancing
     foto:
       ratio: 1.4981273408239701
       crop:
@@ -318,43 +138,16 @@ images:
         width: 1
         height: 1
   - image: ../../assets/gallery/138.webp
-    alt: ''
+    alt: Ende
     foto:
       ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/139.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/140.webp
-    alt: ''
-    foto:
-      ratio: 0.6666666666666666
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/141.webp
-    alt: ''
-    foto:
-      ratio: 0.6666666666666666
       crop:
         x: 0
         'y': 0
         width: 1
         height: 1
   - image: ../../assets/gallery/142.webp
-    alt: ''
+    alt: Ende
     foto:
       ratio: 0.6666666666666666
       crop:
@@ -362,62 +155,26 @@ images:
         'y': 0
         width: 1
         height: 1
-  - image: ../../assets/gallery/143.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
   - image: ../../assets/gallery/144.webp
-    alt: ''
+    alt: Ende
     foto:
       ratio: 1.4981273408239701
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/144a.webp
-    alt: ''
-    foto:
-      ratio: 1.7777777777777777
       crop:
         x: 0
         'y': 0
         width: 1
         height: 1
   - image: ../../assets/gallery/32a.webp
-    alt: ''
+    alt: H2O
     foto:
       ratio: 1.7777777777777777
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/24.webp
-    alt: ''
-    foto:
-      ratio: 1.7777777777777777
-      crop:
-        x: 0
-        'y': 0
-        width: 1
-        height: 1
-  - image: ../../assets/gallery/26.webp
-    alt: ''
-    foto:
-      ratio: 1.4981273408239701
       crop:
         x: 0
         'y': 0
         width: 1
         height: 1
   - image: ../../assets/gallery/28.webp
-    alt: ''
+    alt: Meerjungfrau
     foto:
       ratio: 0.668
       crop:
@@ -425,17 +182,17 @@ images:
         'y': 0
         width: 1
         height: 1
-  - image: ../../assets/gallery/30.webp
-    alt: ''
+  - image: ../../assets/gallery/24.webp
+    alt: Marine
     foto:
-      ratio: 0.668
+      ratio: 1.7777777777777777
       crop:
         x: 0
         'y': 0
         width: 1
         height: 1
   - image: ../../assets/gallery/27.webp
-    alt: ''
+    alt: Meerjungfrau
     foto:
       ratio: 0.668
       crop:
