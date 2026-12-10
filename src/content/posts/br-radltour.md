@@ -9,17 +9,19 @@ lead: >-
   Am 02. August war bei uns einiges los: Die BR Radltour machte Stopp bei ihrer
   Wasserpause in Wassertrüdingen und natürlich waren auch wir von der
   Europa-Show-Tanzgarde mit dabei!
+coverFoto:
+  noCredit: true
 cover: /uploads/aktuelles-br-radltour.jpeg
 coverAlt: Die Europa-Show-Tanzgarde beim Zwischenstopp der BR Radltour.
 gallery:
   - image: /uploads/br-radltour-jugendgarde-1.jpeg
-    alt: >-
-      Die Jugendgarde begrüßt die Teilnehmerinnen und Teilnehmer der BR
-      Radltour.
+    alt: Jugendgarde
+    foto:
+      noCredit: true
   - image: /uploads/br-radltour-jugendgarde-2.jpeg
-    alt: Die Jugendgarde beim Spalier für die BR Radltour.
-    focusY: 74
-    zoom: 1.25
+    alt: Spalier Jugendgarde
+    foto:
+      noCredit: true
 ---
 
 Ein besonderes Highlight war außerdem unsere Jugendgarde, die beim Eintreffen der Radlerinnen und Radler Spalier stand und für einen tollen Empfang sorgte. Mit viel guter Laune und strahlenden Gesichtern haben unsere Mädels den Zwischenstopp zu etwas ganz Besonderem gemacht.
