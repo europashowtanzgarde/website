@@ -63,8 +63,8 @@ const vorschau = istVorschau(Astro.url);
         <figure class="contact-stage__visual" data-v-zeile="kontakt.bild" hidden={!kontakt.bild}>
           <FotoRahmen foto={kontakt.foto} vorschau="kontakt.bild">
             {/*
-              Ohne feste width/height: Ohne gespeicherten Ausschnitt hängt das
-              Layout am 3:4-Rahmen im CSS, mit Ausschnitt an dessen Format.
+              Ohne feste width/height: Ohne gespeicherten Ausschnitt gilt das
+              Originalformat, mit Ausschnitt dessen Format.
             */}
             <img
               src={kontakt.bild || undefined}
@@ -181,16 +181,12 @@ const vorschau = istVorschau(Astro.url);
     justify-self: end;
   }
 
-  .contact-stage__visual :global(.foto__rahmen:not(.foto__rahmen--ausschnitt)) {
-    aspect-ratio: 3 / 4;
-    overflow: hidden;
-  }
-
+  /* Ohne Ausschnitt zeigt das Foto sich ganz im Originalformat; mit Ausschnitt
+     gilt dessen Format (styles/foto.css). */
   .contact-stage__visual img {
+    display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
+    height: auto;
   }
 
 </style>

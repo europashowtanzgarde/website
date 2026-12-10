@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
 import { site } from '../lib/settings';
+import { istVorschau, VORSCHAU_PFAD } from '../lib/vorschau';
 
 const nav = [
   { href: '/aktuelles', label: 'Aktuelles' },
@@ -12,7 +13,14 @@ const nav = [
   { href: '/kontakt', label: 'Kontakt' },
 ];
 
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+// In der Redaktions-Vorschau (/admin/preview/<ansicht>/) steht der Menüpunkt
+// der gezeigten Seite auf „aktiv“, wie auf der Website.
+const vorschauAnsicht = istVorschau(Astro.url)
+  ? Astro.url.pathname.slice(VORSCHAU_PFAD.length).split('/')[0]
+  : undefined;
+const path = vorschauAnsicht !== undefined
+  ? ({ beitrag: '/aktuelles', startseite: '/' } as Record<string, string>)[vorschauAnsicht] ?? `/${vorschauAnsicht}`
+  : Astro.url.pathname.replace(/\/$/, '') || '/';
 const isActive = (href: string) => path === href || path.startsWith(href + '/');
 ---
 

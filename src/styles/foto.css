@@ -36,6 +36,9 @@
   height: var(--foto-hoehe) !important;
   max-width: none !important;
   max-height: none !important;
+  /* Fotos im Fließtext (`.prose img`) haben einen Außenabstand – der würde den
+     Ausschnitt im Rahmen verschieben. */
+  margin: 0 !important;
   aspect-ratio: auto !important;
   object-fit: fill !important;
   object-position: 0 0 !important;

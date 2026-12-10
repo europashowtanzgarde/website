@@ -39,12 +39,12 @@ const vorschau = istVorschau(Astro.url);
   }
 
   {
-    events.length > 0 && (
-      <section class="section home-program">
+    (events.length > 0 || vorschau) && (
+      <section class="section home-program" data-v-block="termine" hidden={events.length === 0}>
         <div class="wrap">
           <SectionHeading title="Kommende Termine" />
           <div class="home-program__scroll" tabindex="0" aria-label="Die nächsten vier Termine, horizontal scrollbar">
-            <div class="home-program__list">
+            <div class="home-program__list" data-v-liste="kommend">
               {events.map((event) => <EventItem event={event} variant="timeline" />)}
             </div>
           </div>
@@ -89,7 +89,7 @@ const vorschau = istVorschau(Astro.url);
   <section class="section rule-section">
     <div class="wrap">
       <SectionHeading title="Unsere Sparten" />
-      <div class="groups-index">
+      <div class="groups-index" data-v-liste="garden">
         {groups.map((group) => <GroupCard group={group} variant="summary" />)}
       </div>
       <a class="arrow-link home-more" href="/sparten">Sparten kennenlernen <span aria-hidden="true">→</span></a>

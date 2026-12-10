@@ -16,6 +16,7 @@ import { marked } from 'marked';
 import { fotoNachweis, fotoVariablen, type FotoAngaben, type NachweisArt } from '../lib/foto';
 import { erlaubteFotoQuelle, fliesstextFotoHtml, fotoTitelLesen } from '../lib/fliesstext-foto';
 import { bildLaden } from '../lib/bildadresse';
+import { typografieAnwenden } from '../lib/typografie';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Daten = Record<string, any>;
@@ -80,10 +81,13 @@ function hinweis(text: string) {
     leiste = document.createElement('p');
     leiste.id = 'vorschau-hinweis';
     leiste.setAttribute('role', 'status');
-    leiste.style.cssText = 'position:sticky;top:0;z-index:100;margin:0;padding:.6rem 1rem;'
+    // Am unteren Rand festgesetzt: Die Leiste schiebt die Seite nicht nach unten
+    // und verdeckt weder Kopfzeile noch Bildanfang – Umbruch und Höhe bleiben
+    // wie auf der Website.
+    leiste.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;margin:0;padding:.6rem 1rem;'
       + 'background:#fff4c2;color:#3d3200;font:600 .95rem/1.35 system-ui,sans-serif;text-align:center;'
-      + 'border-bottom:1px solid #e3cf6b';
-    document.body.prepend(leiste);
+      + 'border-top:1px solid #e3cf6b;pointer-events:none';
+    document.body.append(leiste);
   }
   leiste.textContent = text;
   leiste.hidden = !text;
@@ -123,8 +127,6 @@ function fotoSetzen(fotoEl: HTMLElement | null, bild: Bild) {
   const mitAusschnitt = Object.keys(variablen).length > 0;
   for (const [k, v] of Object.entries(variablen)) rahmen.style.setProperty(k, v);
   rahmen.classList.toggle('foto__rahmen--ausschnitt', mitAusschnitt);
-  // CmsImage hinterlegt seine ältere Darstellung für Bilder ohne Ausschnitt.
-  if (img.dataset.altStil !== undefined) img.setAttribute('style', mitAusschnitt ? '' : img.dataset.altStil);
 
   fotoEl.dataset.fotoEigen = bild.foto?.credit ?? '';
   if (bild.foto?.noCredit) fotoEl.dataset.fotoOhne = '';
@@ -155,6 +157,8 @@ const ERLAUBT = new Set(['P', 'BR', 'STRONG', 'EM', 'UL', 'OL', 'LI', 'H2', 'H3'
 
 function fliesstext(markdown: string): DocumentFragment {
   const roh = new DOMParser().parseFromString(String(marked.parse(markdown ?? '', { async: false })), 'text/html');
+  // Wie beim Bauen der Website: typografische Anführungszeichen und Striche.
+  typografieAnwenden(roh.body);
   const ziel = document.createDocumentFragment();
   const kopieren = (knoten: Node, eltern: Node) => {
     if (knoten.nodeType === Node.TEXT_NODE) {
@@ -240,6 +244,7 @@ function beitragDetail(e: Entwurf) {
   textSetzen(document, 'leadImContent', lead);
   zeigeWenn('[data-v="lead"]', Boolean(lead) && !d.leadImContent);
   zeigeWenn('[data-v="leadImContent"]', Boolean(lead) && Boolean(d.leadImContent));
+  eins('.post')?.classList.toggle('has-lead-im-content', Boolean(lead) && Boolean(d.leadImContent));
 
   const behaelter = eins('[data-v-bilder]');
   if (behaelter) {
@@ -335,16 +340,19 @@ function termin(e: Entwurf) {
   const d = e.daten;
   const kommend = eins('[data-v-liste="kommend"]');
   const rueckblick = eins('[data-v-liste="rueckblick"]');
-  if (!kommend || !rueckblick) return;
+  if (!kommend) return;
+  // Auf der Startseite gibt es nur „Kommende Termine“ (die nächsten vier).
+  const nurKommende = !rueckblick;
   const beginn = datum(d.date);
   const ende = datum(d.endDate);
   const vergangen = (d.endDate || d.date || '9999') < heute;
-  const liste = vergangen ? rueckblick : kommend;
+  const liste = vergangen && rueckblick ? rueckblick : kommend;
   const karte = eintragBeschaffen(liste, e.id, '.event');
   if (!karte) return;
   karte.dataset.datum = d.date ?? '';
   karte.classList.toggle('is-past', vergangen);
-  karte.hidden = d.public === false;
+  karte.dataset.versteckt = d.public === false || (nurKommende && vergangen) ? '1' : '';
+  karte.hidden = karte.dataset.versteckt === '1';
 
   textSetzen(karte, 'title', d.title || 'Neuer Termin');
   textSetzen(karte, 'location', d.location ?? '');
@@ -367,14 +375,21 @@ function termin(e: Entwurf) {
     if (abk) { abk.textContent = monatText; abk.title = monatText; }
   }
 
-  sortieren(kommend, (a, b) => (a.dataset.datum ?? '').localeCompare(b.dataset.datum ?? ''));
-  sortieren(rueckblick, (a, b) => (b.dataset.datum ?? '').localeCompare(a.dataset.datum ?? ''));
+  const sortiertKommend = sortieren(kommend, (a, b) => (a.dataset.datum ?? '').localeCompare(b.dataset.datum ?? ''));
+  if (rueckblick) sortieren(rueckblick, (a, b) => (b.dataset.datum ?? '').localeCompare(a.dataset.datum ?? ''));
+  if (nurKommende) {
+    // Startseite: nur die nächsten vier öffentlichen Termine.
+    let sichtbar = 0;
+    for (const k of sortiertKommend) k.hidden = k.dataset.versteckt === '1' || ++sichtbar > 4;
+  }
   const hatSichtbare = (l: HTMLElement) => [...l.children].some((k) => !(k as HTMLElement).hidden);
   const leer = eins('[data-v-leer="kommend"]');
   if (leer) leer.hidden = hatSichtbare(kommend);
   kommend.hidden = !hatSichtbare(kommend);
+  const programm = eins('[data-v-block="termine"]');
+  if (programm) programm.hidden = !hatSichtbare(kommend);
   const block = eins('[data-v-block="rueckblick"]');
-  if (block) block.hidden = !hatSichtbare(rueckblick);
+  if (block && rueckblick) block.hidden = !hatSichtbare(rueckblick);
   if (!karte.hidden) hinScrollen(karte);
   hinweis(d.public === false ? 'Nicht öffentlich: Dieser Termin erscheint nicht auf der Website.' : '');
 }
@@ -568,6 +583,13 @@ const BEREICHE: Record<Entwurf['art'], (e: Entwurf) => void> = {
 
 if (eltern) {
   document.documentElement.dataset.redaktionsvorschau = '';
+
+  // Der iframe scrollt immer; ein klassischer Scrollbalken (Windows: 15 px)
+  // verengte die Seite und ließe Zeilen anders umbrechen als auf dem Handy mit
+  // schwebendem Balken. Scrollen per Rad, Touch und Tastatur bleibt möglich.
+  const balken = document.createElement('style');
+  balken.textContent = 'html:root{scrollbar-width:none}html::-webkit-scrollbar{display:none}';
+  document.head.append(balken);
 
   // Links und Formulare führen in der Vorschau nirgendwohin.
   document.addEventListener('click', (ev) => {

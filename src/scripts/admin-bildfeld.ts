@@ -4,7 +4,8 @@
  *  - `einzelbild`: ein Foto (Titelbild, Startbild, Gardefoto …)
  *  - `bildliste`:  mehrere Fotos mit Reihenfolge (Galerie, weitere Bilder)
  *
- * Beide zeigen das Foto so beschnitten, wie es auf der Website erscheint, und
+ * Beide zeigen das Foto so, wie es auf der Website erscheint (mit gespeichertem
+ * Ausschnitt beschnitten, sonst ganz im Originalformat), und
  * bieten dieselben Aktionen. Die Liste ist ein Raster aus Vorschaubildern;
  * Details klappen am angetippten Foto auf (siehe unten).
  */
