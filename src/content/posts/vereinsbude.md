@@ -1,23 +1,27 @@
 ---
-title: "Vereinsbude"
-date: 2026-08-01
-dateLabel: "31. Juli + 1. August"
+title: Vereinsbude
+date: '2026-08-01'
 description: >-
-  Zwei Tage Vereinsbude liegen hinter uns! Danke an alle Helfer und Besucher
-  für das tolle Wochenende.
+  Zwei Tage Vereinsbude liegen hinter uns! Danke an alle Helfer und Besucher für
+  das tolle Wochenende.
+draft: false
+dateLabel: 31. Juli + 1. August
 lead: >-
   Am 31. Juli und 01. August durften wir wieder unsere Vereinsbude öffnen und
   zwei schöne Tage gemeinsam mit vielen Besuchern verbringen.
+coverFoto:
+  noCredit: true
 cover: /uploads/aktuelles-vereinsbude.jpeg
 coverAlt: Die Vereinsbude der Europa-Show-Tanzgarde.
 gallery:
   - image: /uploads/vereinsbude-regionalpavillon.jpeg
-    alt: Der Regionalpavillon mit der Vereinsbude der Europa-Show-Tanzgarde.
+    alt: Regionalpavillon
+    foto:
+      noCredit: true
   - image: /uploads/vereinsbude-2026.jpeg
-    focusY: 74
-    zoom: 1.03
-    alt: Helferinnen und Helfer bei der Vereinsbude 2026.
-draft: false
+    alt: Flyer
+    foto:
+      noCredit: true
 ---
 
 Mit viel Engagement und guter Laune haben wir unsere Vereinsbude aufgebaut und zwei tolle Tage gemeinsam verbracht. Neben leckeren Getränken, gutem Essen und guter Stimmung stand für uns vor allem eines im Mittelpunkt: unser Vereinsleben.
