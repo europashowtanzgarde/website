@@ -1,22 +1,43 @@
 ---
-title: "Kinderfasching"
-date: 2026-02-17
-dateLabel: "17. Februar"
+title: Kinderfasching
+date: '2026-02-17'
 description: >-
   Beim Kinderfasching wurde getanzt, gelacht und gefeiert. Ein rundum schöner
   Faschingsnachmittag für Groß und Klein.
-lead: >-
-  Am 17. Februar wurde es bunt, fröhlich und natürlich auch tänzerisch!
+draft: false
+dateLabel: 17. Februar
+lead: Am 17. Februar wurde es bunt, fröhlich und natürlich auch tänzerisch!
+coverFoto:
+  ratio: 1.33333
+  crop:
+    x: 0
+    'y': 0.17863
+    width: 1
+    height: 0.78466
+  noCredit: true
 cover: /uploads/aktuelles-kinderfasching.jpeg
 coverAlt: Kinder und Tänzerinnen beim Kinderfasching.
 gallery:
   - image: /uploads/kinderfasching-jugendgarde.jpeg
-    zoom: 1.1
-    alt: Die Jugendgarde bei ihrem Auftritt am Kinderfasching.
+    alt: Jugendgarde
+    foto:
+      ratio: 1.33333
+      crop:
+        x: 0.06868
+        'y': 0.21186
+        width: 0.93132
+        height: 0.78814
+      noCredit: true
   - image: /uploads/kinderfasching-zeitungsartikel-prinzenpaar.jpeg
-    fit: contain
-    alt: Zeitungsartikel über das Prinzenpaar beim Kinderfasching.
-draft: false
+    alt: Prinzenpaar
+    foto:
+      ratio: 1.58226
+      crop:
+        x: 0
+        'y': 0
+        width: 1
+        height: 1
+      credit: FLZ - Peter Tippl
 ---
 
 Ein besonderes Highlight war der Faschingsumzug mit unserer Jugendgarde und dem Prinzenpaar.
