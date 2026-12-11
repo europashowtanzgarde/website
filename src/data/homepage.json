@@ -1,14 +1,14 @@
 {
   "heroKicker": "seit 1981 in Wassertrüdingen",
-  "heroImage": "/uploads/gemeinsames-bild-estg-ghost.webp",
+  "heroImage": "/uploads/img-4735.png",
   "heroImageAlt": "ESTG",
   "heroFoto": {
-    "ratio": 2.128898128898129,
+    "ratio": 1.49813,
     "crop": {
       "x": 0,
-      "y": 0,
+      "y": 0.07865,
       "width": 1,
-      "height": 1
+      "height": 0.8427
     }
   },
   "heroTitle": "Auf der Bühne zählt Präzision.",
